@@ -1,50 +1,67 @@
+// v2 continuity suite, ported per specs/v3-v2compat.md from
+// /Users/jsd/@aios/tmp/v2ref/es6pledges/test/Pledge.test.js
+// (read-only reference). Disposition: 7 PORT, 7 ADAPT, 2 DROP.
+//
+// PORT (mechanical API edits only): "simple resolve"; the duplicate
+// "simple resolve" renamed "simple reject"; "simple then release";
+// "any resolve"; "any but all rejected"; "allSettled resolve/reject";
+// "delayed cancel resolve".
+//
+// ADAPT (assertions preserved verbatim): "simple catch reject",
+// "then chains all release", "simple then/catch reject" re-express
+// release-the-chain-tail as hold-and-release-the-SOURCE
+// (specs/v3-chains-combinators.md, rule 4); "all resolve",
+// "all reject", "race resolve", "race reject" release MEMBERS
+// (specs/v3-chains-combinators.md, Combinators).
+//
+// DROP: "allSettled resolve" and "allSettled reject" asserted the
+// synthesized released-fulfilled / released-rejected pseudo-records,
+// DELETED per specs/v3-chains-combinators.md (Combinators, allSettled
+// bullet) and specs/v3-migration.md (Breaking Changes, "allSettled
+// release"). Replacement-rule coverage, green in the v3 suites:
+// test/regressions.test.js "Defect 3 — allSettled, re-derived" and
+// test/combinators.test.js "allSettled aggregate" + "Members
+// untouched".
+//
+// The setTimeout shim below unrefs timers so the pinned 10-second
+// member timers (untouched by release, per the combinator rules) do
+// not stall jest's process exit; unref never changes when a timer
+// fires during the run.
+
 const Pledge = require( "../src/es6pledges.js" );
 
+const fxTimeoutGlobal = global.setTimeout;
+
+beforeAll(() => {
+	global.setTimeout = ( f, dtm, ...vxArg ) => {
+		const timeout = fxTimeoutGlobal( f, dtm, ...vxArg );
+		timeout.unref?.();
+		return timeout;
+	};
+});
+
+afterAll(() => {
+	global.setTimeout = fxTimeoutGlobal;
+});
+
 function fpPledgeDelay( dtm ){
-	let timeout;
-	return new Pledge(
-		( fResolve, fReject ) => {
-			timeout = setTimeout(
-				() => { fResolve( "finishedPledge" )},
-				dtm
-			);
-		},
-		() => {
-			clearTimeout(timeout);
-		}
-	);
+	return new Pledge(( fResolve, fReject ) => {
+		const timeout = setTimeout(() => { fResolve( "finishedPledge" ); }, dtm );
+		return () => clearTimeout( timeout );
+	});
 }
 
 function fpPledgeDelayWithDelayedCancel( dtm, sCancel ){
-	let timeout;
-	return new Pledge(
-		( fResolve, fReject ) => {
-			timeout = setTimeout(
-				() => { fResolve( "finishedPledge" )},
-				dtm
-			);
-		},
-		( fResolve, fReject, b, x ) => {
-			return new Promise(( fOk ) => {
-				setTimeout(()=>{
-					clearTimeout(timeout);
-					fResolve( sCancel + x );
-					fOk();
-				}, 200 );
-			})
-		}
-	);
-}
-
-function fpPromiseDelay( dtm ){
-	return new Promise(
-		( fResolve, fReject ) => {
-			setTimeout(
-				() => { fReject( "finishedPromise" )},
-				dtm
-			);
-		}
-	);
+	return new Pledge(( fResolve, fReject ) => {
+		const timeout = setTimeout(() => { fResolve( "finishedPledge" ); }, dtm );
+		return ( xReason ) => new Promise(( fOk ) => {
+			setTimeout(() => {
+				clearTimeout( timeout );
+				fResolve( sCancel + xReason.cause );
+				fOk();
+			}, 200 );
+		});
+	});
 }
 
 // --------------------------------------------
@@ -56,7 +73,7 @@ test( "simple resolve", async () => {
 });
 
 // --------------------------------------------
-test( "simple resolve", async () => {
+test( "simple reject", async () => {
 	const p1 = fpPledgeDelay( 10000 );
 	p1.reject( "faster" );
 	let s;
@@ -74,49 +91,52 @@ test( "simple then release", async () => {
 	const p1 = fpPledgeDelay( 10000 );
 
 	p1.resolve("faster");
-	
+
 	const s = await	p1.then( x => "resolved1" + x );
-	
+
 	expect( s ).toBe( "resolved1faster" );
 });
 
 // --------------------------------------------
 test( "simple catch reject", async () => {
-	const p1 = fpPledgeDelay( 10000 )
+	const p0 = fpPledgeDelay( 10000 );
+	const p1 = p0
 		.catch( x => "first catch runs "+ x );
 
-	p1.reject("faster");
+	p0.reject("faster");
 
 	const p2 = p1.catch( x => "later catch does not run " + x );
 	const s = await p2;
-	
+
 	expect( s ).toBe( "first catch runs faster" );
 });
 
 // --------------------------------------------
 test( "then chains all release", async () => {
-	const p1 = fpPledgeDelay( 10000 )
+	const p0 = fpPledgeDelay( 10000 );
+	const p1 = p0
 		.then( x => "first then, " + x );
-	
-	p1.resolve("faster");
-	
+
+	p0.resolve("faster");
+
 	const s = await	p1.then( x => "second then, " + x );
-	
+
 	expect( s ).toBe( "second then, first then, faster" );
 });
 
 
 // --------------------------------------------
 test( "simple then/catch reject", async () => {
-	const p1 = fpPledgeDelay( 10000 )
+	const p0 = fpPledgeDelay( 10000 );
+	const p1 = p0
 		.then( x => "resolved1"+ x )
 		.catch( x => "first catch runs "+ x );
 
-	p1.reject("faster");
+	p0.reject("faster");
 
 	const p2 = p1.catch( x => "later catch does not run " + x );
 	const s = await p2;
-	
+
 	expect( s ).toBe( "first catch runs faster" );
 });
 
@@ -127,8 +147,9 @@ test( "all resolve", async () => {
 	const pBatch = Pledge.all([ p1, p2 ])
 		.then( x => { return { resolvedBatch : x }})
 		.catch( x => { return { rejectedBatch : x }})
-	
-	pBatch.resolve("faster");
+
+	p1.resolve("faster");
+	p2.resolve("faster");
 	const s = await	pBatch;
 
 	expect( s ).toStrictEqual({ resolvedBatch : [ "faster" , "faster" ]});
@@ -141,8 +162,8 @@ test( "all reject", async () => {
 	const pBatch = Pledge.all([ p1, p2 ])
 		.then( x => { return { resolvedBatch : x }})
 		.catch( x => { return { rejectedBatch : x }})
-	
-	pBatch.reject("faster");
+
+	p1.reject("faster");
 	const s = await	pBatch.catch( x => x );
 
 	expect( s ).toStrictEqual({ rejectedBatch : "faster" });
@@ -155,7 +176,7 @@ test( "any resolve", async () => {
 	const pBatch = Pledge.any([ p1, p2 ])
 		.then( x => { return { resolvedBatch : x }})
 		.catch( x => { return { rejectedBatch : x }})
-	
+
 	p1.resolve("faster");
 
 	const s = await	pBatch;
@@ -175,7 +196,7 @@ test( "any but all rejected", async () => {
 	p2.reject("faster");
 	p1.reject("faster");
 	const s = await	pBatch;
-	
+
 	expect( s ).toBe( "rejectedBatch:AggregateError: All promises were rejected" );
 });
 
@@ -186,10 +207,10 @@ test( "race resolve", async () => {
 	const pBatch = Pledge.race([ p1, p2 ])
 		.then( x => { return { resolvedBatch : x }})
 		.catch( x => { return { rejectedBatch : x }})
-	
-	pBatch.resolve("faster");
+
+	p1.resolve("faster");
 	const s = await	pBatch;
-	
+
 	expect( s ).toStrictEqual({ resolvedBatch : "faster" });
 });
 
@@ -200,53 +221,11 @@ test( "race reject", async () => {
 	const pBatch = Pledge.race([ p1, p2 ])
 		.then( x => { return { resolvedBatch : x }})
 		.catch( x => { return { rejectedBatch : x }})
-	
-	pBatch.reject("faster");
+
+	p1.reject("faster");
 	const s = await	pBatch;
-	
+
 	expect( s ).toStrictEqual({ rejectedBatch : "faster" });
-});
-
-// --------------------------------------------
-test( "allSettled resolve", async () => {
-	const p1 = fpPledgeDelay( 10000 );
-	const p2 = fpPledgeDelay( 10000 );
-	const pBatch = Pledge.allSettled([ p1, p2 ]);
-	
-	pBatch.resolve("faster");
-	const x = await	pBatch;
-	
-	expect( x ).toStrictEqual([
-    {
-      "status": "released-fulfilled",
-      "value": "faster",
-    },
-    {
-      "status": "released-fulfilled",
-      "value": "faster",
-		}
-	]);
-});
-
-// --------------------------------------------
-test( "allSettled reject", async () => {
-	const p1 = fpPledgeDelay( 10000 );
-	const p2 = fpPledgeDelay( 10000 );
-	const pBatch = Pledge.allSettled([ p1, p2 ])
-
-	pBatch.reject("faster");
-	const x = await	pBatch;
-	
-	expect( x ).toStrictEqual([
-    {
-      "status": "released-rejected",
-      "reason": "faster",
-    },
-    {
-      "status": "released-rejected",
-      "reason": "faster",
-		}
-	]);
 });
 
 // --------------------------------------------
@@ -258,7 +237,7 @@ test( "allSettled resolve/reject", async () => {
 	p1.reject("faster");
 	p2.resolve("faster");
 	const x = await	pBatch;
-	
+
 	expect( x ).toStrictEqual([
     {
       "status": "rejected",
@@ -279,37 +258,3 @@ test( "delayed cancel resolve", async () => {
 	const s = await	p1;
 	expect( s ).toBe( "delayedfaster" );
 });
-
-
-/*
-const p1 = fpPledgeDelay( 10000 )
-	.then( x => { console.log( "resolved1", x ); return x; })
-	.catch( x => { console.log("rejected1", x ); return Pledge.reject( x ); });
-
-p1.resolve("ok").then( x => console.log("RESOLVE", x));
-
-const p1 = fpPledgeDelay( 1000 )
-	.then( x => { console.log( "resolved1", x ); return x; })
-	.catch( x => { console.log("rejected1", x ); return Pledge.reject( x ); });
-
-const p2 = fpPromiseDelay( 2000 )
-	.then( x => { console.log( "resolved2", x ); return x; })
-	.catch( x => { console.log("rejected2", x ); return Pledge.reject( x ); });
-
-const pAllSettled = Pledge.allSettled([ p1, p2 ])
-	.then(( x )=>console.log("allSettled resolved", x))
-	.catch(( x )=>console.log("allSettled rejected", x));
-pAllSettled.release( true,  "releaseAllSettled" );
-
-
-const pAny = Pledge.any([ p1, p2 ])
-	.then(( x )=>console.log("any resolved", x))
-	.catch(( x )=>console.log("any rejected", x));
-pAny.release( true,  "releaseAny" );
-
-//p1.resolve( "release1" );
-//p2.resolve( "release2" );
-
-*/
-
-
