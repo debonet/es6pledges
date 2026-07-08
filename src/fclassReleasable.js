@@ -1,239 +1,260 @@
 "use strict";
 
+const { PactResolve, PactReject } = require( "./clsPactWrappers.js" );
+
 module.exports = ( classPromise ) => {
+	const fpxThenEngine = ( p, fOk, fErr ) =>
+		Promise.prototype.then.call( p, fOk, fErr );
+
+	const fbThenable = ( x ) => (
+		x !== null
+			&& ( typeof x === "object" || typeof x === "function" )
+			&& typeof x.then === "function"
+	);
+
+	const fbReleasable = ( x ) => (
+		fbThenable( x )
+			&& typeof x.release === "function"
+	);
+
+	const fbError = ( x ) => (
+		x instanceof Error
+			|| ( typeof DOMException !== "undefined"
+				&& x instanceof DOMException )
+	);
+
 	const Releasable = class extends classPromise {
-		#aSettled;
-		#fOnRelease;
-		#fDoRelease;
+		#aSettlement;
+		#pxPolicy;
+		#pactSub;
+		#paRelease;
+		#fResolveEngine;
+		#fRejectEngine;
 
-		// ---------------------------------------------------
-		constructor( f, fOnRelease ){
-			let fResolve, fReject;
-			const aSettled = {};
+		static get [ Symbol.species ](){
+			return Promise;
+		}
 
-			super(( fResolveIn, fRejectIn, ...vx ) => {
-				const ffHandle = ( sStatus, fIn ) => {
-					return ( xIn ) => {
-						if (! aSettled.status ){
-							aSettled.status = sStatus;
-							aSettled.valueIn = xIn;
-							const xOut = fIn( xIn );
-							
-							const pxIn = ( xIn instanceof Promise ) ? xIn : Promise.resolve( xIn );
-							const pxOut = ( xOut instanceof Promise ) ? xOut : Promise.resolve( xOut );
-
-							Promise.all([ pxIn, pxOut ])
-								.then(() => aSettled.bFinished = true )
-								.catch(() => aSettled.bFinished = true )
-
-							return xOut;
-						}
+		constructor( fxExecutor ){
+			let fResolveEngine;
+			let fRejectEngine;
+			let xPolicy;
+			super(( fResolve, fReject, ...vxExtra ) => {
+				fResolveEngine = fResolve;
+				fRejectEngine = fReject;
+				let bSpent = false;
+				const fResolveOnce = ( x ) => {
+					if( bSpent ){
+						return;
 					}
-				}
-				
-				fResolve = ffHandle( "resolved", fResolveIn );
-				fReject = ffHandle( "rejected", fRejectIn );
-
-				f( fResolve, fReject, ...vx );
+					bSpent = true;
+					if( fbThenable( x )){
+						Promise.resolve( x ).then( fResolve, fReject );
+					}
+					else{
+						fResolve( x );
+					}
+				};
+				const fRejectOnce = ( x ) => {
+					if( bSpent ){
+						return;
+					}
+					bSpent = true;
+					fReject( x );
+				};
+				xPolicy = fxExecutor( fResolveOnce, fRejectOnce, ...vxExtra );
 			});
+			this.#fResolveEngine = fResolveEngine;
+			this.#fRejectEngine = fRejectEngine;
+			fpxThenEngine(
+				this,
+				( x ) => { this.#aSettlement = { sStatus: "resolved", x }; },
+				( x ) => { this.#aSettlement = { sStatus: "rejected", x }; }
+			);
+			this.#pxPolicy = Promise.resolve( xPolicy );
+			fpxThenEngine( this.#pxPolicy, undefined, () => undefined );
+		}
 
-			this.#aSettled = aSettled;
-			this.#fOnRelease = fOnRelease;
+		release( xReason ){
+			if( this.#aSettlement ){
+				return Promise.resolve( this.#aSettlement );
+			}
+			if( this.#paRelease ){
+				return this.#paRelease;
+			}
+			const paSettlement = this.#fpaSettlement();
+			const paRelease = this.#fpaPipeline( xReason, paSettlement );
+			const fClear = () => { this.#paRelease = undefined; };
+			this.#paRelease = paRelease;
+			fpxThenEngine( paRelease, fClear, fClear );
+			return paRelease;
+		}
 
-			// set up the fDoRelease function that handles the releasing
-			// machinery
-			this.#fDoRelease = ( bResolve, xStatus, ...vx ) => {
-				if ( this.#aSettled.status ){
-					return true;
+		#fpaSettlement(){
+			return new Promise(( fOk ) => {
+				fpxThenEngine(
+					this,
+					( x ) => fOk({ sStatus: "resolved", x }),
+					( x ) => fOk({ sStatus: "rejected", x })
+				);
+			});
+		}
+
+		async #fpaPipeline( xReason, paSettlement ){
+			if( this.#pactSub ){
+				return this.#fpaDelegate( xReason, paSettlement );
+			}
+			const xPolicy = await this.#pxPolicy;
+			if( this.#aSettlement ){
+				return paSettlement;
+			}
+			if( fbError( xPolicy )){
+				throw xPolicy;
+			}
+			if( typeof xPolicy === "function" ){
+				try{
+					await xPolicy( xReason );
 				}
-
-				if ( this.#aSettled.pSub ){
-					this.this.#aSettled.pSub.release( bResolve, xStatus, ...vx );
+				catch( xRefusal ){
+					return this.#fpaRefusal( xRefusal, paSettlement );
 				}
-				
-				const fbAutoSettle = ( bCancel ) => {
-					if ( bCancel ){
-						return this.#aSettled.status ? true : false;
-					}
-					if ( !this.#aSettled.status ){
-						if ( bResolve ){
-							fResolve( xStatus );
-						}
-						else {
-							fReject( xStatus );
-						}
-					}
-					return true;
-				}
+			}
+			if( !this.#aSettlement ){
+				this.#fSettle( xReason );
+			}
+			return paSettlement;
+		}
 
-				if ( this.#fOnRelease ){
-					let xCancel = this.#fOnRelease(
-						fResolve, fReject, bResolve, xStatus, ...vx
-					);
+		async #fpaDelegate( xReason, paSettlement ){
+			try{
+				await Promise.resolve( this.#pactSub.release( xReason ));
+			}
+			catch( xRefusal ){
+				return this.#fpaRefusal( xRefusal, paSettlement );
+			}
+			return paSettlement;
+		}
 
-					if ( xCancel instanceof Promise ){
-						return xCancel.then( fbAutoSettle );
-					}
-					else {
-						return Promise.resolve( fbAutoSettle( xCancel ));
+		async #fpaRefusal( xRefusal, paSettlement ){
+			await null;
+			if( this.#aSettlement ){
+				return paSettlement;
+			}
+			throw xRefusal;
+		}
+
+		#fSettle( xReason ){
+			if( xReason instanceof PactResolve ){
+				this.#fResolveEngine( xReason.cause );
+			}
+			else if( xReason instanceof PactReject ){
+				this.#fRejectEngine( xReason.cause );
+			}
+			else if( fbError( xReason )){
+				this.#fRejectEngine( xReason );
+			}
+			else{
+				this.#fResolveEngine( xReason );
+			}
+		}
+
+		resolve( x ){
+			return this.release( new PactResolve( x ));
+		}
+
+		reject( x ){
+			return this.release( new PactReject( x ));
+		}
+
+		fulfill( x ){
+			return this.resolve( x );
+		}
+
+		releaseOn( signal ){
+			signal.addEventListener(
+				"abort",
+				() => { this.release( signal.reason ); },
+				{ once: true }
+			);
+			return this;
+		}
+
+		#fpactAdopt( pIntermediate ){
+			return new this.constructor(
+				( fResolve, fReject, ...vxCapability ) => {
+					pIntermediate.then( fResolve, fReject );
+					if( typeof pIntermediate.progress === "function"
+						&& typeof vxCapability[ 0 ] === "function"
+					){
+						pIntermediate.progress( vxCapability[ 0 ]);
 					}
 				}
-				return Promise.resolve( fbAutoSettle( false ));
+			);
+		}
+
+		then( fxThen, fxCatch, ...vxExtra ){
+			let pactDerived;
+			const ffxWrap = ( fx ) => {
+				if( typeof fx !== "function" ){
+					return fx;
+				}
+				return ( x ) => {
+					if( pactDerived.#aSettlement ){
+						return undefined;
+					}
+					const xOut = fx( x );
+					if( fbReleasable( xOut )){
+						pactDerived.#pactSub = xOut;
+					}
+					return xOut;
+				};
 			};
-
-			// map the release() to DoRelease but allow it to be overwritten
-			// by .then() which needs to handle chaining
-			Object.defineProperty( this, 'release', {
-				writable: true,
-				value : ( ...vx ) => {
-					return this.#fDoRelease( ...vx );
-				}
-			});
-		}
-			
-		// ---------------------------------------------------
-		reject( x, ...vx){
-			return this.release( false, x, ...vx );
-		}
-
-		// ---------------------------------------------------
-		resolve( x, ...vx){
-			return this.release( true, x, ...vx );
-		}
-		fulfill( x, ...vx){
-			return this.release( true, x, ...vx );
-		}
-		
-		// ---------------------------------------------------
-		then( fThen, fCatch ){
-			let vxReleaseArgs = [];
-
-			const ffWrap = ( f ) => {
-				return ( ...vx ) => {
-					const pSub = f( ...vx );
-
-					if ( pSub instanceof Releasable ){
-						if ( this.#aSettled.bReleased ){
-							pSub.release( ...vxReleaseArgs );
-						}
-						else{
-							p.#aSettled.pSub = pSub;
-						}
-					}
-					return pSub;
-				}
-			}
-			
-			const p = super.then(
-				fThen ? ffWrap( fThen ) : undefined,
-				fCatch ? ffWrap( fCatch ) : undefined
+			const pIntermediate = super.then(
+				ffxWrap( fxThen ),
+				ffxWrap( fxCatch ),
+				...vxExtra
 			);
-
-			Object.defineProperty( p, 'release', {
-				writable: true,
-				value : async ( ...vxReleaseArgsIn ) => {
-					// if parent was already released
-					if ( this.#aSettled.bFinished ){
-						if ( p.#aSettled.pSub ){
-							p.#aSettled.pSub.release( ...vxReleaseArgsIn );
-						}
-						p.#fDoRelease( ...vxReleaseArgsIn );
-
-						return true;
-					}
-					
-					// try releasing parent, then allow child to be released
-					else{	
-						vxReleaseArgs = vxReleaseArgsIn;
-						// if any child is resolved while the parent is being released
-						// assume it is because of the release
-						this.#aSettled.bReleased = true;
-						// tell the parent to release
-						const bDoRelease = await this.release( ...vxReleaseArgsIn );
-						// if the children did not get resolved during the parents release
-						// then they should release only if the parent says its ok
-						this.#aSettled.bReleased = bDoRelease;
-						return bDoRelease;
-					}
-				}
-			});
-			
-			return p;
+			pactDerived = this.#fpactAdopt( pIntermediate );
+			return pactDerived;
 		}
 
-		// ---------------------------------------------------
-		static #ffReleaseGroup( vpGroup ){
-			return ( ...vx ) => {
-				let bAllReleased = true;
-				vpGroup.forEach( pGroup => {
-					if ( pGroup.release ) {
-						bAllReleased = pGroup.release( ...vx ) && bAllReleased;
-					}
-				});
-
-				return bAllReleased;
+		finally( fxFinally, ...vxExtra ){
+			if( typeof fxFinally !== "function" ){
+				return super.finally( fxFinally, ...vxExtra );
 			}
-		}
-		
-		// ---------------------------------------------------
-		static all( vp, ...vx ){
-			const p  = super.all( vp, ...vx );
-			p.release = Releasable.#ffReleaseGroup( vp );
-			return p;
-		}
-
-		// ---------------------------------------------------
-		static any( vp, ...vx ){
-			const p  = super.any( vp, ...vx );
-			p.release = Releasable.#ffReleaseGroup( vp );
-			return p;
-		}
-		
-		// ---------------------------------------------------
-		static allSettled( vp, ...vx ){
-			const p  = super.allSettled( vp, ...vx );
-
-			p.release = Releasable.#ffReleaseGroup( vp );
-
-			const pReleaser = new Releasable(
-				() => {},
-				( fResolve, fReject, bResolve, x ) => {
-					fResolve(	vp.map(( p ) => {
-						if ( p.aSettled?.status ){
-							return p.aSettled;
-						}
-						if ( bResolve ){
-							return { status: 'released-fulfilled', value: x };
-						}
-
-						return { status: 'released-rejected', reason: x }
-					}));
-				}
+			let pactDerived;
+			const ffxWrap = ( fxPass ) => {
+				return ( x ) => {
+					if( pactDerived.#aSettlement ){
+						return undefined;
+					}
+					const xOut = fxFinally();
+					if( fbReleasable( xOut )){
+						pactDerived.#pactSub = xOut;
+					}
+					return fpxThenEngine(
+						Promise.resolve( xOut ),
+						() => fxPass( x )
+					);
+				};
+			};
+			const pIntermediate = super.then(
+				ffxWrap(( x ) => x ),
+				ffxWrap(( x ) => { throw x; })
 			);
-
-			const pRace = super.any([ p, pReleaser ]);
-			pRace.release = Releasable.#ffReleaseGroup([ p, pReleaser ]);
-
-			return pRace
+			pactDerived = this.#fpactAdopt( pIntermediate );
+			return pactDerived;
 		}
 
-		// ---------------------------------------------------
-		static race( vpIn, ...vx ){
-			const vp = [ ...vpIn, new Releasable(()=>{}) ];
-			const p  = super.race( vp, ...vx );
-			p.release = Releasable.#ffReleaseGroup( vp );
-			return p;
-		}
-
-
-		// ---------------------------------------------------
 		static detachable( p ){
-			return new Releasable( ( fOk, fErr ) =>{
-				p.then( fOk, fErr );
+			return new Releasable(( fResolve, fReject ) => {
+				p.then( fResolve, fReject );
 			});
 		}
-		
 	};
 
+	Releasable.PactResolve = PactResolve;
+	Releasable.PactReject = PactReject;
+
 	return Releasable;
-}
+};
