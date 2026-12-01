@@ -30,7 +30,7 @@ test( "defect 2: owned child policy is reachable", async () => {
 	expect( vsLog ).toEqual([ "child:stop" ]);
 });
 
-test( "defect 3: allSettled aggregate settles per dispatch", async () => {
+test( "defect 3: allSettled aggregate releases owned pending members", async () => {
 	const vsLog = [];
 	const errWork = new Error( "e" );
 	const pactResolved = new Pledge(( fResolve ) => { fResolve( "ok" ); });
@@ -46,14 +46,16 @@ test( "defect 3: allSettled aggregate settles per dispatch", async () => {
 		pactResolved, pactRejected, pactPending
 	]);
 	const a = await pactBatch.release( "x" );
-	expect( a ).toEqual({ sStatus: "resolved", x: "x" });
-	await expect( pactBatch ).resolves.toBe( "x" );
-	expect( vsLog ).toEqual([]);
+	expect( a ).toEqual({ sStatus: "resolved", x: [
+		{ status : "fulfilled", value : "ok" },
+		{ status : "rejected", reason : errWork },
+		{ status : "fulfilled", value : "x" }
+	] });
+	await expect( pactBatch ).resolves.toEqual( a.x );
+	expect( vsLog ).toEqual([ "pending:x" ]);
 	await expect( pactResolved ).resolves.toBe( "ok" );
 	await expect( pactRejected ).rejects.toBe( errWork );
-	fResolvePending( "late" );
-	await expect( pactPending ).resolves.toBe( "late" );
-	expect( vsLog ).toEqual([]);
+	await expect( pactPending ).resolves.toBe( "x" );
 });
 
 test( "defect 4: release always returns a promise of a record", async () => {
@@ -84,10 +86,10 @@ test( "defect 4: release always returns a promise of a record", async () => {
 	const pactBatch = Pledge.all([ new Pledge(() => {})]);
 	const pa5 = pactBatch.release( "x" );
 	expect( pa5 ).toBeInstanceOf( Promise );
-	expect( await pa5 ).toEqual({ sStatus: "resolved", x: "x" });
+	expect( await pa5 ).toEqual({ sStatus: "resolved", x: [ "x" ] });
 });
 
-test( "defect 5: combined release has no member side effects", async () => {
+test( "defect 5: combined release releases owned members", async () => {
 	const vsLog = [];
 	let bSettled1 = false;
 	let bSettled2 = false;
@@ -101,11 +103,11 @@ test( "defect 5: combined release has no member side effects", async () => {
 	pact2.then(() => { bSettled2 = true; }, () => { bSettled2 = true; });
 	const pactBatch = Pledge.all([ pact1, pact2 ]);
 	const a = await pactBatch.release( "x" );
-	expect( a ).toEqual({ sStatus: "resolved", x: "x" });
+	expect( a ).toEqual({ sStatus: "resolved", x: [ "x", "x" ] });
 	await fpTick();
-	expect( vsLog ).toEqual([]);
-	expect( bSettled1 ).toBe( false );
-	expect( bSettled2 ).toBe( false );
+	expect( vsLog ).toEqual([ "p1", "p2" ]);
+	expect( bSettled1 ).toBe( true );
+	expect( bSettled2 ).toBe( true );
 });
 
 test( "defect 6: releasing a derived pact runs no handler", async () => {

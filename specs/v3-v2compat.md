@@ -74,17 +74,17 @@ function fpPledgeDelayWithDelayedCancel( dtm, sCancel ){
 ## ADAPT Register (what each test now asserts)
 
 * **4, 5, 6** — cancel-at-source (`v3-chains-combinators.md`, rule 4): releasing the source flows downstream as ordinary settlement; reject skips then-handlers and reaches the first catch; resolve runs then-handlers with the early value. The original assertion strings are preserved verbatim.
-* **7, 8, 11, 12** — the member-release idiom (`v3-chains-combinators.md`, Combinators): combined pacts do not own members; the tests now assert that releasing members settles the combinator with its natural aggregate semantics. Assertion objects preserved verbatim.
+* **7, 8, 11, 12** — explicit member releases (`v3-chains-combinators.md`, Combinators): these compatibility cases release members through their own pipeline and assert the resulting aggregate behavior. Current combinator ownership defaults are covered separately in `test/combinators.test.js`; use `Pledge.borrowed( pact )` when adapting a case that requires an untouched member.
 
 ## DROP Register
 
-* **13 "allSettled resolve"** and **14 "allSettled reject"** assert the synthesized `released-fulfilled` / `released-rejected` member pseudo-records. That behavior is DELETED: `v3-chains-combinators.md` (Combinators, allSettled bullet — "No synthesized `released-*` member records exist") and `v3-migration.md` (Breaking Changes, "allSettled release"). Replacement-rule coverage, already green in the v3 suites: `test/regressions.test.js` "Defect 3 — allSettled, re-derived" and `test/combinators.test.js` "allSettled aggregate" + "Members untouched" (released aggregate settles per dispatch; members run to real settlements). Coverage did not shrink; the deleted records have no v3 equivalent to assert.
+* **13 "allSettled resolve"** and **14 "allSettled reject"** assert synthesized `released-fulfilled` / `released-rejected` member pseudo-records. That behavior is DELETED: `v3-chains-combinators.md` and `v3-migration.md` specify ordinary `allSettled` records for actual member outcomes. Replacement coverage is in `test/regressions.test.js` and the combinator ownership/settlement matrix in `test/combinators.test.js`.
 
 ## Test Infrastructure: setTimeout unref shim (SANCTIONED — do not remove)
 
 `test/v2compat.test.js` opens with a shim: `beforeAll` wraps `global.setTimeout` so created timers are `unref()`ed; `afterAll` restores the original. This is a REQUIREMENT of this file, not incidental cleanup fodder.
 
-* **Why it exists.** Several ported tests create 10-second timers inside pledges whose members/ancestors are — by SPEC MANDATE — left untouched by release (`v3-chains-combinators.md`: members untouched, ancestors untouched). The live timers are correct behavior, but they kept Node's event loop alive after the suite finished: jest stalled ~10s at exit with an open-handles warning. With the shim, `npm test` dropped from ~10.5s to ~1s.
+* **Why it exists.** Several ported tests create 10-second timers inside pledges that are intentionally left running (for example borrowed members and ancestors, which remain outside the releaser's ownership). The live timers are correct behavior, but they kept Node's event loop alive after the suite finished: jest stalled ~10s at exit with an open-handles warning. With the shim, `npm test` dropped from ~10.5s to ~1s.
 * **Why it is safe.** `unref()` affects ONLY process-exit accounting: an unref'd timer still fires normally while the process is alive, so no assertion, ordering, or delivery behavior can change. It is invisible to the code under test.
 * **Why not "fix" the tests instead.** Shortening or clearing the timers would either change ported timing (provenance) or reintroduce exactly the tail-of-run hang. The stall is a test-harness artifact of correct library semantics; the shim addresses it at the harness layer, which is the right layer.
 * Removing the shim reintroduces the ~10s exit stall and the open-handles warning without changing a single test outcome. If a future change makes it obsolete (e.g. jest config-level open-handle policy), replace it deliberately and record the replacement here.

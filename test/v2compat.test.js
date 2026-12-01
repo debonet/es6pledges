@@ -20,13 +20,12 @@
 // bullet) and specs/v3-migration.md (Breaking Changes, "allSettled
 // release"). Replacement-rule coverage, green in the v3 suites:
 // test/regressions.test.js "Defect 3 — allSettled, re-derived" and
-// test/combinators.test.js "allSettled aggregate" + "Members
-// untouched".
+// the ownership and settlement matrix in test/combinators.test.js.
 //
 // The setTimeout shim below unrefs timers so the pinned 10-second
-// member timers (untouched by release, per the combinator rules) do
-// not stall jest's process exit; unref never changes when a timer
-// fires during the run.
+// timers left running by these compatibility cases do not stall
+// jest's process exit; unref never changes when a timer fires during
+// the run.
 
 const Pledge = require( "../src/es6pledges.js" );
 

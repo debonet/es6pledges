@@ -20,7 +20,9 @@ promises").
 * Cancel a pipeline at its SOURCE. Releasing a derived pledge affects
   only that pledge; release never propagates upstream.
 * `releaseOn( signal )` adapts an AbortSignal into a release request.
+* Combinators own releasable members by default; use `Pledge.borrowed( pledge )` to keep a member under caller ownership.
 * Dependency-free at runtime.
+* v4 is breaking because combinators now own releasable members by default; see "Migration from v3" below.
 * v3 is breaking. See "Migration from v2" below.
 
 ## Usage
@@ -134,6 +136,26 @@ it in scope:
 ```javascript
 return ( xReason ) => fExternal( fResolve, fReject, xReason );
 ```
+
+## Combinators and member ownership
+
+`Pledge.all`, `any`, `race`, and `allSettled` release their pending
+releasable members when the aggregate is released. `race` also releases
+the other pending owned members as soon as its first member fulfills or
+rejects. Native Promises have no release operation and continue running.
+
+Use `Pledge.borrowed( pledge )` when a member is shared or should remain
+under your control:
+
+```javascript
+const pactRace = Pledge.race([
+	Pledge.borrowed( pactShared ),
+	pactOwned
+]);
+```
+
+The borrowed member still participates in the result and reporting, but
+the aggregate will not release it.
 
 ### Async executors: acquire and return
 
@@ -332,24 +354,32 @@ no-op catch to the parent.
 
 ## Combinators
 
-`Pledge.all` / `any` / `race` / `allSettled` work as in Promise, and
-the combined pledge is releasable with no cleanup. Members are
-caller-supplied and possibly shared — NOT owned by the combined
-pledge. Releasing the combined pledge settles the combined pledge
-only, via the standard pipeline, and touches no member. Members keep
-running to their real settlements, which are then discarded.
+`Pledge.all` / `any` / `race` / `allSettled` work as in Promise. The
+combined pledge owns releasable members by default. Releasing the
+combined pledge requests release from each pending owned member;
+members' settlements can settle the aggregate with the collector's
+normal result before the aggregate's own dispatch runs. `race` also
+releases its other pending owned members when its first member settles.
+Native Promises are never cancelled.
 
-To stop members you hold, release them yourself:
+Use `Pledge.borrowed( pledge )` when the aggregate must leave a member
+under caller control. The borrowed member still participates in
+collection and reporting.
 
 ```javascript
-vpledge.forEach(( pledge ) => pledge.release( xReason ));
+const pledgeResult = Pledge.all([
+	Pledge.borrowed( pledgeShared ),
+	pledgeOwned
+]);
 ```
 
-Each member runs its own pipeline; each refusal is individually
-visible on its own `release()` promise.
+If an owned member refuses release, the aggregate's `release()` promise
+rejects with that refusal after all owned members have received the
+request.
 
-* `allSettled`: releasing the combined pledge settles the aggregate
-  directly per dispatch. No synthesized member records exist.
+* `allSettled`: releasing the combined pledge releases its pending
+  owned members and returns ordinary records for their outcomes. No
+  synthesized member records exist.
 * `race([])` and other never-settling combinations are unremarkable:
   release settles the combined pledge by dispatch; nothing hangs.
 * A combined pledge in a chain is an ordinary parent; the chain rules
@@ -376,6 +406,18 @@ const Releasable = fclassReleasable( classPromiseCompatible );
 `fclassReleasable( classPromise )` produces a releasable subclass of
 any Promise-compatible class. `Pledge` is `fclassReleasable( Promise )`.
 Also exported as `@debonet/es6pledges/makereleasable`.
+
+## Migration from v3
+
+v4 changes combinator ownership: aggregates release releasable members
+by default, and `race` releases its other pending owned members when a
+winner settles. Use `Pledge.borrowed( pledge )` to leave a member under
+caller control; native Promises are never cancelled. Aggregate release
+can settle with the collector's ordinary result as members settle.
+Pacts expose the same opt-out as `Pact.borrowed( pact )`.
+
+See [`specs/v4-migration.md`](specs/v4-migration.md) for the full
+release behavior and migration details.
 
 ## Migration from v2
 
@@ -420,11 +462,13 @@ new Pledge(( fResolve ) => {
 * **`release()` return**: never `true` / `Promise<boolean>`. Always a
   promise: fulfills with a settlement record on success, rejects on
   refusal.
-* **Combinator release**: v2 released every member. v3 releases the
-  combined pledge only; no member is touched.
+* **Combinator release**: combinators own releasable members by default;
+  `Pledge.borrowed( pledge )` opts out. Aggregate release requests
+  release from pending owned members, and the collector returns its
+  normal result from their settlements.
 * **`allSettled` release**: v2 synthesized `released-fulfilled` /
-  `released-rejected` pseudo-records. v3 settles the aggregate per
-  dispatch; members run to their real settlements; no pseudo-records
+  `released-rejected` pseudo-records. v3 returns ordinary
+  `allSettled` records for actual member outcomes; no pseudo-records
   exist.
 * **`race`**: v2 appended a hidden extra member; v3 does not.
 * **New API**: `releaseOn( signal )`, `PactResolve`, `PactReject`

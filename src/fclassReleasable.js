@@ -17,6 +17,16 @@ module.exports = ( classPromise ) => {
 			&& typeof x.release === "function"
 	);
 
+	const fxUnborrow = ( x ) => (
+		x && x[ Symbol.for( "@debonet/es6pledges/borrowed" ) ]
+			? x.pact
+			: x
+	);
+
+	const fbBorrowed = ( x ) => !!(
+		x && x[ Symbol.for( "@debonet/es6pledges/borrowed" ) ]
+	);
+
 	const fbError = ( x ) => (
 		x instanceof Error
 			|| ( typeof DOMException !== "undefined"
@@ -178,6 +188,65 @@ module.exports = ( classPromise ) => {
 			);
 			return this;
 		}
+
+		static borrowed( pact ){
+			return Object.freeze({
+				[ Symbol.for( "@debonet/es6pledges/borrowed" ) ] : true,
+				pact
+			});
+		}
+
+		static #fCombine( sMethod, vpactInput ){
+			const vpactInputArray = Array.from( vpactInput );
+			const vpact = vpactInputArray.map( fxUnborrow );
+			const vpactOwned = vpactInputArray
+				.filter(( x ) => !fbBorrowed( x ) && fbReleasable( x ));
+			let bRaceCleanup = false;
+			const fpaReleaseMembers = async ( xReason ) => {
+				const vaResult = await Promise.allSettled(
+					vpactOwned.map(( pact ) => Promise.resolve().then(
+						() => pact.release( xReason )
+					))
+				);
+				const aRefusal = vaResult.find(( a ) => a.status === "rejected" );
+				if( aRefusal ){
+					throw aRefusal.reason;
+				}
+			};
+			const pactCombined = new this(( fResolve, fReject, fReport ) => {
+				const pCombined = Promise[ sMethod ]( vpact );
+				if( typeof fReport === "function" ){
+					vpact.forEach(( pact, n ) => {
+						if( typeof pact?.progress === "function" ){
+							pact.progress(( x ) => fReport({ task : n, report : x }));
+						}
+					});
+				}
+				pCombined.then(
+					( x ) => {
+						fResolve( x );
+						if( sMethod === "race" && !bRaceCleanup ){
+							bRaceCleanup = true;
+							fpaReleaseMembers( "race settled" ).catch(() => undefined );
+						}
+					},
+					( x ) => {
+						fReject( x );
+						if( sMethod === "race" && !bRaceCleanup ){
+							bRaceCleanup = true;
+							fpaReleaseMembers( "race settled" ).catch(() => undefined );
+						}
+					}
+				);
+				return fpaReleaseMembers;
+			});
+			return pactCombined;
+		}
+
+		static all( vpact ){ return Releasable.#fCombine.call( this, "all", vpact ); }
+		static any( vpact ){ return Releasable.#fCombine.call( this, "any", vpact ); }
+		static race( vpact ){ return Releasable.#fCombine.call( this, "race", vpact ); }
+		static allSettled( vpact ){ return Releasable.#fCombine.call( this, "allSettled", vpact ); }
 
 		#fpactAdopt( pIntermediate ){
 			return new this.constructor(

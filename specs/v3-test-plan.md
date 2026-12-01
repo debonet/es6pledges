@@ -17,9 +17,9 @@ Enumerate the required test cases for the v3 rewrite so the implementation and i
 
 * **Defect 1 — pending-thenable settle-stamp**: executor calls `fResolve( pxPending )` where `pxPending` never settles; a subsequent `release()` MUST run the cleanup handler and settle the pact by dispatch (v2 silently returned `true` and did nothing).
 * **Defect 2 — dead sub-release path**: releasing a derived pact whose handler returned an in-flight releasable MUST reach that child's policy (v2's `this.this` typo made the path unreachable; the structural test is the owned-child case below, referenced here by name).
-* **Defect 3 — allSettled, re-derived**: `allSettled([ pactSettledResolved, pactSettledRejected, pactPending ]).release( x )` settles the AGGREGATE per dispatch; no `released-*` statuses exist anywhere; the pending member keeps running to its real settlement, unaffected.
+* **Defect 3 — allSettled, re-derived**: `allSettled([ pactSettledResolved, pactSettledRejected, pactPending ]).release( x )` releases the pending owned member and returns ordinary `allSettled` records for actual member outcomes; no `released-*` statuses exist anywhere.
 * **Defect 4 — release return type**: `release()` returns a promise in every path (already-settled, refusal, consent, derived, combinator); fulfillment value is always a `{ sStatus, x }` record; never a bare boolean.
-* **Defect 5 — group release, re-derived**: releasing a combined pact has NO member side effects — no member policy runs, no member settles (v2's `&&` over Promise objects aggregated nothing and released everything); the combined `release()` fulfills with a standard record.
+* **Defect 5 — group release, re-derived**: releasing a combined pact requests release from owned members (v2's `&&` over Promise objects aggregated incorrectly); the combined `release()` fulfills with a standard record reflecting its actual collector settlement.
 * **Defect 6 — chain release runs handlers, re-derived**: releasing a derived pact of a pending parent runs NO handler anywhere and does not settle the parent; when the parent later settles, the released stage's handler is skipped. A then-handler that returned a PLAIN promise: release succeeds as no-cleanup, the derived pact settles, the orphan's settlement is discarded.
 
 ## Core Pipeline Cases
@@ -64,10 +64,15 @@ Optional, not required (platform-dependent): observing the unhandled-rejection w
 
 `test/combinators.test.js`, for each of `all` / `any` / `race` / `allSettled`:
 
-* **Members untouched**: releasing the combined pact runs NO member policy and settles no member; members complete naturally afterward (assert their real settlements via separate observers).
-* **Combined settles by dispatch**: resolve-flavored release fulfills the combined pact with the dispatched value; reject-flavored rejects it; standard record on the `release()` promise.
-* **allSettled aggregate** (shared with re-derived defect 3): released aggregate settles per dispatch; no synthesized member records.
-* **Member-release idiom**: `vp.forEach( pact => pact.release( x ))` releases each member through its own pipeline; one refusing member rejects only ITS OWN `release()` promise; the others settle.
+* **Collector settlement matrix**: each collector is exercised with all-owned, all-borrowed, and mixed members; members settle naturally resolved/rejected or through `resolve()` / `reject()`.
+* **Aggregate release matrix**: each collector and ownership pattern is released with both `PactResolve` and `PactReject`; assert the resulting collector settlement, owned-member settlement, and that borrowed members remain pending.
+* **Owned members released**: aggregate release invokes every pending owned member's release policy; members may settle the aggregate through its normal collector behavior before aggregate dispatch.
+* **Borrowed members untouched**: `Pledge.borrowed( pact )` participates in results but is not released by aggregate release or race winner cleanup.
+* **Native Promises remain untouched**: native Promise members participate in results but are not cancelled by aggregate release.
+* **Race winner cleanup**: the first fulfillment or rejection releases other pending owned members; a borrowed member continues to its natural settlement.
+* **Combined settles by dispatch**: when member activity does not settle the aggregate first (for example, no owned members), resolve-flavored release fulfills it with the dispatched value and reject-flavored release rejects it; the release promise returns the standard settlement record.
+* **allSettled aggregate** (shared with re-derived defect 3): released aggregate returns normal records for member outcomes; no synthesized member records.
+* **Member release refusal**: a refusing owned member rejects the aggregate's `release()` promise; every member receives the release request.
 * **Empty combinators**: `race([]).release( x )` settles by dispatch (no hang); `all([])` is already settled → release returns its record.
 * **Combined pact in a chain**: `all( ... ).then( f )` behaves as an ordinary parent/derived pair under the chain rules (releasing the derived pact leaves the combined pact and its members untouched).
 

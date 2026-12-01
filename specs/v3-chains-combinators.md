@@ -7,7 +7,8 @@
 * A derived pact released before its parent settles: settles now by the standard pipeline; its stage handler is deterministically skipped when the parent later settles.
 * The cancellation idiom: cancel a pipeline at its SOURCE. Release the base pact you hold; cancellation flows DOWNSTREAM as ordinary settlement.
 * Ownership is recognized by capability duck-typing (thenable + `release`), not `instanceof` — pacts from other `fclassReleasable` factories (e.g. a Pact inside a Pledge chain) are owned children too.
-* Combinator members are caller-supplied and possibly shared — not owned. Releasing a combined pact settles the combined pact only and touches no member.
+* Combinators own releasable members by default. Wrap a member with `Pledge.borrowed( pact )` to opt out; native Promises are never cancelled.
+* Releasing a combined pact releases all its pending owned members. For `race`, the first member settlement also releases the other pending owned members; borrowed members remain untouched.
 * Tracking is fully deterministic; v2's "assume any child that settled during release was caused by the release" heuristic remains banned.
 
 This document extends `specs/v3-core.md`. Terminology, pipeline steps, and dispatch rules are defined there.
@@ -100,17 +101,18 @@ There is no `#pactSource`, no detachment flag, no ancestor walk, and no shared-c
 
 ## Combinators
 
-Members are caller-supplied, possibly shared — NOT owned by the combined pact. Releasing the combined pact settles the combined pact only, via the standard pipeline with the default policy, and touches no member. Members keep running to their real settlements, which are then discarded by the combined pact's spent capabilities.
+Releasable members are owned by the combined pact by default. A caller that shares a member or needs to retain control can pass `Pledge.borrowed( pact )`; the wrapper is unwrapped before combination and that member is excluded from cleanup. Native Promises have no release contract and are never cancelled.
 
-* The mixin defines NO combinator statics for release purposes. The inherited statics construct the combined pact via `this` (promise-capability creation in `Promise.all` and the other combinators uses the class itself, NOT species, so the species-to-Promise override does not affect them), which gives the combined pact the default policy — exactly the required behavior. v2's overrides (`#ffReleaseGroup`, the `race` sentinel member, `allSettled`'s parallel `pReleaser` pact) are all DELETED. There is no group-release policy, no partial-release mechanism, and no `AggregateError` refusal aggregation.
-* The idiom for stopping members you hold, documented in the README: `vp.forEach( pact => pact.release( xReason ));` — each member's own pipeline, each refusal individually visible on its own `release()` promise.
-* `allSettled` specifically: releasing the combined pact settles the AGGREGATE directly per dispatch. No synthesized `released-*` member records exist. What survives of the v2 defect-3 regression: a released `allSettled` aggregate settles per dispatch while members keep running to their real settlements (v2 instead fabricated member records and misread a private field through a public name).
+* Each aggregate's own release policy calls `release( xReason )` on every owned member. Release waits for all member releases; a member refusal refuses the aggregate release after every member has received the request.
+* For `race`, the first fulfillment OR rejection wins and triggers cleanup of the remaining owned members with the reason `"race settled"`. The winner is already settled and its release is a harmless no-op. Refusals during winner cleanup are consumed so they cannot create an unhandled rejection or change the winner.
+* Aggregate release asks owned members to release. Their outcomes flow through the collector normally and may settle the aggregate before its own dispatch runs; `release()` reports that actual settlement. `allSettled` returns ordinary member outcome records, with no synthetic `released-*` records.
+* Passing the same releasable pact more than once is allowed; its idempotent release pipeline makes repeated cleanup requests safe.
 * `race([])` and other never-settling combinations are unremarkable: the combined pact is releasable with no cleanup, so release settles it by dispatch; nothing hangs.
 * A combined pact in a chain is an ordinary parent; rules 1–4 apply unchanged.
 
 ## Test Locations
 
-* Tests: `test/chains.test.js`, `test/combinators.test.js` under `/Users/jsd/@aios/tmp/es6pledges/test/`; v2 continuity in `test/v2compat.test.js` per `specs/v3-v2compat.md`.
+* Tests: `test/chains.test.js`, `test/combinators.test.js`; v2 continuity in `test/v2compat.test.js` per `specs/v3-v2compat.md`.
 * Framework: jest (`npm test`).
 * Required cases: `specs/v3-test-plan.md`.
 
