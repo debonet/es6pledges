@@ -89,3 +89,36 @@ const Pledge = require( "../src/es6pledges.js" );
 	expect( xFailure?.status ).toBe( 1 );
 	expect( sCalledWith ).toBe( "validate" );
 });
+
+// @proves s-oidpub@1307a87
+/* {#t-n14mr5} */ test( "publish workflow uses GitHub OIDC without a long-lived npm token", () => {
+	const sWorkflow = fsReadFileSync(
+		fPathResolve( ".github/workflows/publish.yml" ), "utf8"
+	);
+	expect( sWorkflow ).toContain( 'tags:\n      - "v*"' );
+	expect( sWorkflow ).toContain( "id-token: write" );
+	expect( sWorkflow ).toContain( "node-version: 24" );
+	expect( sWorkflow ).toContain( "npm ci" );
+	expect( sWorkflow ).toContain( "npm test" );
+	expect( sWorkflow ).toContain( "npm publish --access public" );
+	expect( sWorkflow ).not.toContain( "NPM_TOKEN" );
+	expect(() => fExecFileSync( "node", [
+		fPathResolve( "scripts/verify-release-tag.js" )
+	], {
+		env : {
+			...process.env,
+			GITHUB_REF_TYPE : "tag",
+			GITHUB_REF_NAME : `v${ aPackage.version }`
+		}
+	})).not.toThrow();
+	expect(() => fExecFileSync( "node", [
+		fPathResolve( "scripts/verify-release-tag.js" )
+	], {
+		env : {
+			...process.env,
+			GITHUB_REF_TYPE : "tag",
+			GITHUB_REF_NAME : "v0.0.0"
+		},
+		stdio : "ignore"
+	})).toThrow();
+});
