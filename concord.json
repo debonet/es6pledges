@@ -1,0 +1,39 @@
+{
+  "name": "@debonet/es6pledges",
+  "suites": [
+    {
+      "name": "root",
+      "directories": [
+        "test"
+      ]
+    }
+  ],
+  "intent_directories": [
+    "intent"
+  ],
+  "guidance_directories": [
+    "guidance"
+  ],
+  "languages": [
+    "javascript",
+    "bash"
+  ],
+  "read_directories": [
+    ".",
+    ".githooks"
+  ],
+  "ignored_directories": [
+    ".git",
+    "node_modules",
+    "tmp",
+    "dist",
+    "coverage"
+  ],
+  "record_file": "test/interactive-passes.jsonl",
+  "coverage": {
+    "runs": [{ "name": "root", "directory": "." }],
+    "commands_before": [],
+    "source_directories": [ "src" ],
+    "review_file": "spec-coverage-review.md"
+  }
+}

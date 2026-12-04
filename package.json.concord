@@ -1,0 +1,26 @@
+--- a/package.json
++++ b/package.json
+@@ -5,1 +5,3 @@
+   "main": "./src/es6pledges.js",
++@implements s-xn7s8f@8fabe31
++@tested-by #t-xwq615
+@@ -13,1 +15,3 @@
+     "test": "jest",
++@implements s-gxw5wi@140b3b2
++@tested-by #t-xwq615
+@@ -14,1 +18,3 @@
+     "diagnostics": "concord diagnostics",
++@implements s-rawd50@32bb211
++@tested-by #t-xwq615
+@@ -15,1 +21,3 @@
+     "spec-coverage": "concord spec-coverage",
++@implements s-ncw6hn@d3263d5
++@tested-by #t-xwq615
+@@ -16,1 +24,3 @@
+     "validate": "concord validate"
++@implements s-6m8f4x@e4344b8
++@tested-by #t-xwq615
+@@ -36,1 +46,3 @@
+   "devDependencies": {
++@implements s-f9qp8s@695d05b
++@tested-by #t-xwq615

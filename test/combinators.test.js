@@ -1,5 +1,4 @@
 "use strict";
-
 const Pledge = require( "../src/es6pledges.js" );
 
 const fpTick = () => new Promise(( fOk ) => setTimeout( fOk, 0 ));
@@ -19,7 +18,9 @@ const faWork = ( vsLog, sName ) => {
 };
 
 for( const sCombine of [ "all", "any", "race", "allSettled" ]){
-	test( sCombine + ": borrowed members untouched, resolve dispatch", async () => {
+	// @proves s-4mok44@1bfbf3b
+	// @proves s-wp3g6u@8b13050
+	/* {#t-03mg6z} */ test( sCombine + ": borrowed members untouched, resolve dispatch", async () => {
 		const vsLog = [];
 		const aWork1 = faWork( vsLog, "m1" );
 		const aWork2 = faWork( vsLog, "m2" );
@@ -44,7 +45,8 @@ for( const sCombine of [ "all", "any", "race", "allSettled" ]){
 		expect( vsLog ).toEqual([]);
 	});
 
-	test( sCombine + ": reject dispatch on the combined pact", async () => {
+	// @proves s-4mok44@1bfbf3b
+	/* {#t-b6vje0} */ test( sCombine + ": reject dispatch on the combined pact", async () => {
 		const vsLog = [];
 		const aWork1 = faWork( vsLog, "m1" );
 		const errStop = new Error( "stop" );
@@ -58,7 +60,10 @@ for( const sCombine of [ "all", "any", "race", "allSettled" ]){
 	});
 }
 
-test( "releasing a combinator releases owned members", async () => {
+// @proves s-gaumrj@24a2153
+// @proves s-2sl2fv@8c111b2
+// @proves s-ketkpl@1b53d87
+/* {#t-o29jxn} */ test( "releasing a combinator releases owned members", async () => {
 	const vsLog = [];
 	const aWork1 = faWork( vsLog, "m1" );
 	const aWork2 = faWork( vsLog, "m2" );
@@ -71,7 +76,8 @@ test( "releasing a combinator releases owned members", async () => {
 	expect( vsLog ).toEqual([ "policy:m1", "policy:m2" ]);
 });
 
-test( "race winner releases the other pending owned members", async () => {
+// @proves s-fqoi9k@b8c65ef
+/* {#t-kqru2j} */ test( "race winner releases the other pending owned members", async () => {
 	const vsLog = [];
 	const aWinner = faWork( vsLog, "winner" );
 	const aLoser = faWork( vsLog, "loser" );
@@ -82,7 +88,8 @@ test( "race winner releases the other pending owned members", async () => {
 	expect( vsLog ).toEqual([ "policy:loser" ]);
 });
 
-test( "borrowed race members are not released when another member wins", async () => {
+// @proves s-wp3g6u@8b13050
+/* {#t-myraie} */ test( "borrowed race members are not released when another member wins", async () => {
 	const vsLog = [];
 	const aWinner = faWork( vsLog, "winner" );
 	const aBorrowed = faWork( vsLog, "borrowed" );
@@ -98,7 +105,8 @@ test( "borrowed race members are not released when another member wins", async (
 	await expect( aBorrowed.pact ).resolves.toBe( "still running" );
 });
 
-test( "native Promise members are not cancelled by aggregate release", async () => {
+// @proves s-o9htps@4525468
+/* {#t-szfz65} */ test( "native Promise members are not cancelled by aggregate release", async () => {
 	let fResolve;
 	let bSettled = false;
 	const pNative = new Promise(( fOk ) => { fResolve = fOk; });
@@ -117,7 +125,11 @@ const vaSettlement = [ "resolved", "rejected", "released-resolved", "released-re
 for( const sCombine of [ "all", "any", "race", "allSettled" ]){
 	for( const sOwnership of vaOwnership ){
 		for( const sSettlement of vaSettlement ){
-			test( `${sCombine}: ${sOwnership} members ${sSettlement}`, async () => {
+			// @proves s-4mok44@1bfbf3b
+			// @proves s-gaumrj@24a2153
+			// @proves s-wp3g6u@8b13050
+			// @proves s-wbk5vb@eaf1d3e
+			/* {#t-4xtnu2} */ test( `${sCombine}: ${sOwnership} members ${sSettlement}`, async () => {
 				const vsRelease = [];
 				const vWork = [ 0, 1 ].map(( n ) => {
 					const aWork = {};
@@ -210,7 +222,9 @@ for( const sCombine of [ "all", "any", "race", "allSettled" ]){
 for( const sCombine of [ "all", "any", "race", "allSettled" ]){
 	for( const sOwnership of [ "no-borrowed", "borrowed", "mixed-borrowed" ]){
 		for( const sRelease of [ "released-resolved", "released-rejected" ]){
-			test( `${sCombine}: aggregate ${sOwnership} ${sRelease}`, async () => {
+			// @proves s-8u7mja@1e8cff9
+			// @proves s-ovfi4i@2e20a03
+			/* {#t-eefpmq} */ test( `${sCombine}: aggregate ${sOwnership} ${sRelease}`, async () => {
 				const vsRelease = [];
 				const vWork = [ 0, 1 ].map(( n ) => {
 					const aWork = {};
@@ -318,7 +332,9 @@ for( const sCombine of [ "all", "any", "race", "allSettled" ]){
 
 for( const sCombine of [ "all", "any", "race", "allSettled" ]){
 	for( const sOwnership of [ "no-borrowed", "borrowed", "mixed-borrowed" ]){
-		test( `${sCombine}: ${sOwnership} member refusal`, async () => {
+		// @proves s-2sl2fv@8c111b2
+		// @proves s-8u7mja@1e8cff9
+		/* {#t-1kceio} */ test( `${sCombine}: ${sOwnership} member refusal`, async () => {
 			const vsRelease = [];
 			const errBusy = new Error( "busy" );
 			const vWork = [ 0, 1 ].map(( n ) => {
@@ -361,7 +377,8 @@ for( const sCombine of [ "all", "any", "race", "allSettled" ]){
 	}
 }
 
-test( "a synchronous foreign release throw does not skip later owned members", async () => {
+// @proves s-2sl2fv@8c111b2
+/* {#t-tfii2w} */ test( "a synchronous foreign release throw does not skip later owned members", async () => {
 	const vsLog = [];
 	const errForeign = new Error( "foreign refusal" );
 	let fResolveDuck;
@@ -383,21 +400,24 @@ test( "a synchronous foreign release throw does not skip later owned members", a
 	await pAggregate;
 });
 
-test( "race([]) releases without hanging", async () => {
+// @proves s-v1h4og@fba8fb0
+/* {#t-5sjfdx} */ test( "race([]) releases without hanging", async () => {
 	const pactBatch = Pledge.race([]);
 	const a = await pactBatch.release( "x" );
 	expect( a ).toEqual({ sStatus: "resolved", x: "x" });
 	await expect( pactBatch ).resolves.toBe( "x" );
 });
 
-test( "all([]) is already settled", async () => {
+// @proves s-v1h4og@fba8fb0
+/* {#t-p2twas} */ test( "all([]) is already settled", async () => {
 	const pactBatch = Pledge.all([]);
 	await pactBatch;
 	const a = await pactBatch.release( "x" );
 	expect( a ).toEqual({ sStatus: "resolved", x: [] });
 });
 
-test( "combined pact is an ordinary parent in a chain", async () => {
+// @proves s-jdhywv@4dda9f9
+/* {#t-tzrajl} */ test( "combined pact is an ordinary parent in a chain", async () => {
 	const vsLog = [];
 	let bSettledBatch = false;
 	const aWork1 = faWork( vsLog, "m1" );

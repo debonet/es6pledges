@@ -1,10 +1,11 @@
 "use strict";
-
 const Pledge = require( "../src/es6pledges.js" );
 
 const fpTick = () => new Promise(( fOk ) => setTimeout( fOk, 0 ));
 
-test( "defect 1: release works after fResolve of a pending thenable",
+// @proves s-rnwwny@d7e9cf9
+// @proves s-kpfv9n@6edcb83
+/* {#t-99fnuh} */ test( "defect 1: release works after fResolve of a pending thenable",
 	async () => {
 		const vsLog = [];
 		const pxNever = new Promise(() => {});
@@ -18,7 +19,26 @@ test( "defect 1: release works after fResolve of a pending thenable",
 		await expect( pact ).resolves.toBe( "x" );
 });
 
-test( "defect 2: owned child policy is reachable", async () => {
+// @proves s-59wkpw@34b7f8d
+/* {#t-7wua21} */ test( "the first outcome wins a pending thenable release race", async () => {
+	let fResolveThenable;
+	const pThenable = new Promise(( fResolve ) => {
+		fResolveThenable = fResolve;
+	});
+	const pact = new Pledge(( fResolve ) => {
+		fResolve( pThenable );
+	});
+	fResolveThenable( "natural" );
+	await Promise.resolve();
+	await expect( pact.release( "release" )).resolves.toEqual({
+		sStatus: "resolved",
+		x: "natural"
+	});
+	await expect( pact ).resolves.toBe( "natural" );
+});
+
+// @proves s-sqtjr1@0694b52
+/* {#t-afaxmk} */ test( "defect 2: owned child policy is reachable", async () => {
 	const vsLog = [];
 	const p1 = new Pledge(( fResolve ) => { fResolve( "v" ); });
 	const p2 = p1.then(() => new Pledge(() => {
@@ -30,7 +50,9 @@ test( "defect 2: owned child policy is reachable", async () => {
 	expect( vsLog ).toEqual([ "child:stop" ]);
 });
 
-test( "defect 3: allSettled aggregate releases owned pending members", async () => {
+// @proves s-gaumrj@24a2153
+// @proves s-ovfi4i@2e20a03
+/* {#t-dfiokk} */ test( "defect 3: allSettled aggregate releases owned pending members", async () => {
 	const vsLog = [];
 	const errWork = new Error( "e" );
 	const pactResolved = new Pledge(( fResolve ) => { fResolve( "ok" ); });
@@ -58,7 +80,10 @@ test( "defect 3: allSettled aggregate releases owned pending members", async () 
 	await expect( pactPending ).resolves.toBe( "x" );
 });
 
-test( "defect 4: release always returns a promise of a record", async () => {
+// @proves s-w3t1e7@7c84835
+// @proves s-eu39cg@17db68d
+// @proves s-3rlwg7@dd0b6fd
+/* {#t-ogebv7} */ test( "defect 4: release always returns a promise of a record", async () => {
 	const pactSettled = new Pledge(( fResolve ) => { fResolve( "v" ); });
 	await pactSettled;
 	const pa1 = pactSettled.release( "x" );
@@ -87,9 +112,21 @@ test( "defect 4: release always returns a promise of a record", async () => {
 	const pa5 = pactBatch.release( "x" );
 	expect( pa5 ).toBeInstanceOf( Promise );
 	expect( await pa5 ).toEqual({ sStatus: "resolved", x: [ "x" ] });
+
+	const errRejected = new Error( "settlement" );
+	const pactRejected = new Pledge(( fResolve, fReject ) => {
+		fReject( errRejected );
+	});
+	await expect( pactRejected.release( "x" )).resolves.toEqual({
+		sStatus: "rejected", x: errRejected
+	});
+	await expect( pactRejected ).rejects.toBe( errRejected );
 });
 
-test( "defect 5: combined release releases owned members", async () => {
+// @proves s-gaumrj@24a2153
+// @proves s-zljn1w@3a33e67
+// @proves s-ketkpl@1b53d87
+/* {#t-rp9htc} */ test( "defect 5: combined release releases owned members", async () => {
 	const vsLog = [];
 	let bSettled1 = false;
 	let bSettled2 = false;
@@ -110,7 +147,8 @@ test( "defect 5: combined release releases owned members", async () => {
 	expect( bSettled2 ).toBe( true );
 });
 
-test( "defect 6: releasing a derived pact runs no handler", async () => {
+// @proves s-wq83md@414a907
+/* {#t-w2q3w1} */ test( "defect 6: releasing a derived pact runs no handler", async () => {
 	const vsLog = [];
 	let bSettled1 = false;
 	let fResolveWork;

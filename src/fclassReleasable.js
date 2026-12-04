@@ -45,6 +45,20 @@ module.exports = ( classPromise ) => {
 			return Promise;
 		}
 
+		// @implements s-an6o0r@40e294c
+		// @implements s-dnhuew@868da9f
+		// @implements s-b5i9df@300beec
+		// @implements s-p1gq59@b3828f6
+		// @implements s-vupy6j@127a6cb
+		// @implements s-rnwwny@d7e9cf9
+		// @implements s-59wkpw@34b7f8d
+		// @tested-by #t-owpp5c
+		// @tested-by #t-9ly406
+		// @tested-by #t-i650qj
+		// @tested-by #t-bcyucu
+		// @tested-by #t-re6t46
+		// @tested-by #t-99fnuh
+		// @tested-by #t-7wua21
 		constructor( fxExecutor ){
 			let fResolveEngine;
 			let fRejectEngine;
@@ -85,6 +99,16 @@ module.exports = ( classPromise ) => {
 			fpxThenEngine( this.#pxPolicy, undefined, () => undefined );
 		}
 
+		// @implements s-w3t1e7@7c84835
+		// @implements s-8d8ukc@2ec4135
+		// @implements s-x3djtu@ef325c1
+		// @implements s-3rlwg7@dd0b6fd
+		// @implements s-eu39cg@17db68d
+		// @tested-by #t-ogebv7
+		// @tested-by #t-923ww4
+		// @tested-by #t-hyyx66
+		// @tested-by #t-158h9m
+		// @tested-by #t-ix377i
 		release( xReason ){
 			if( this.#aSettlement ){
 				return Promise.resolve( this.#aSettlement );
@@ -110,6 +134,27 @@ module.exports = ( classPromise ) => {
 			});
 		}
 
+		// @implements s-2s1vq2@7d8fefe
+		// @implements s-54ppy0@ad1bc6a
+		// @implements s-ao340i@d43d653
+		// @implements s-nayp4j@2b2105a
+		// @implements s-i6z7hw@f1906bc
+		// @implements s-idx8x6@032ad4f
+		// @implements s-p0mc6c@cf78fe1
+		// @implements s-ufa8eo@14b3539
+		// @implements s-xw1leu@3510438
+		// @implements s-bnexf4@5112807
+		// @implements s-kl16co@cbc4fe5
+		// @tested-by #t-re6t46
+		// @tested-by #t-yhis2d
+		// @tested-by #t-23wxch
+		// @tested-by #t-zlqj28
+		// @tested-by #t-y10ap3
+		// @tested-by #t-0j89xp
+		// @tested-by #t-wxhlxf
+		// @tested-by #t-vvy8mb
+		// @tested-by #t-6u18e2
+		// @tested-by #t-0b8i0o
 		async #fpaPipeline( xReason, paSettlement ){
 			if( this.#pactSub ){
 				return this.#fpaDelegate( xReason, paSettlement );
@@ -135,6 +180,17 @@ module.exports = ( classPromise ) => {
 			return paSettlement;
 		}
 
+		// @implements s-sqtjr1@0694b52
+		// @implements s-574h4a@faa380f
+		// @implements s-w102oc@ad987ff
+		// @implements s-i09s0p@5282ed3
+		// @implements s-madwyp@6b579a9
+		// @tested-by #t-m2wxkj
+		// @tested-by #t-a9cbwi
+		// @tested-by #t-7z9d0e
+		// @tested-by #t-bfa0v7
+		// @tested-by #t-468wvg
+		// @tested-by #t-akfe6d
 		async #fpaDelegate( xReason, paSettlement ){
 			try{
 				await Promise.resolve( this.#pactSub.release( xReason ));
@@ -145,6 +201,9 @@ module.exports = ( classPromise ) => {
 			return paSettlement;
 		}
 
+		// @implements s-kl16co@cbc4fe5
+		// @tested-by #t-yhis2d
+		// @tested-by #t-23wxch
 		async #fpaRefusal( xRefusal, paSettlement ){
 			await null;
 			if( this.#aSettlement ){
@@ -153,6 +212,11 @@ module.exports = ( classPromise ) => {
 			throw xRefusal;
 		}
 
+		// @implements s-idx8x6@032ad4f
+		// @implements s-6ffcnt@ae107c2
+		// @implements s-p0mc6c@cf78fe1
+		// @tested-by #t-6u18e2
+		// @tested-by #t-693399
 		#fSettle( xReason ){
 			if( xReason instanceof PactResolve ){
 				this.#fResolveEngine( xReason.cause );
@@ -168,6 +232,10 @@ module.exports = ( classPromise ) => {
 			}
 		}
 
+		// @implements s-zsnr6j@0fb93dd
+		// @implements s-7hqmb0@3e63bf7
+		// @tested-by #t-kt45lf
+		// @tested-by #t-hlkq62
 		resolve( x ){
 			return this.release( new PactResolve( x ));
 		}
@@ -180,6 +248,14 @@ module.exports = ( classPromise ) => {
 			return this.resolve( x );
 		}
 
+		// @implements s-9db0qy@e6c1b85
+		// @implements s-l23x4k@15a23b0
+		// @implements s-m4id0k@7dcf5fe
+		// @tested-by #t-sk4xpv
+		// @tested-by #t-5slojh
+		// @tested-by #t-rzl9wg
+		// @tested-by #t-5bjiap
+		// @tested-by #t-y1o3zy
 		releaseOn( signal ){
 			signal.addEventListener(
 				"abort",
@@ -189,6 +265,8 @@ module.exports = ( classPromise ) => {
 			return this;
 		}
 
+		// @implements s-wp3g6u@8b13050
+		// @tested-by #t-myraie
 		static borrowed( pact ){
 			return Object.freeze({
 				[ Symbol.for( "@debonet/es6pledges/borrowed" ) ] : true,
@@ -196,6 +274,32 @@ module.exports = ( classPromise ) => {
 			});
 		}
 
+		// @implements s-4mok44@1bfbf3b
+		// @implements s-ketkpl@1b53d87
+		// @implements s-gaumrj@24a2153
+		// @implements s-wp3g6u@8b13050
+		// @implements s-o9htps@4525468
+		// @implements s-fqoi9k@b8c65ef
+		// @implements s-wbk5vb@eaf1d3e
+		// @implements s-8u7mja@1e8cff9
+		// @implements s-ovfi4i@2e20a03
+		// @implements s-v1h4og@fba8fb0
+		// @implements s-2sl2fv@8c111b2
+		// @implements s-jdhywv@4dda9f9
+		// @implements s-zljn1w@3a33e67
+		// @tested-by #t-o29jxn
+		// @tested-by #t-kqru2j
+		// @tested-by #t-myraie
+		// @tested-by #t-szfz65
+		// @tested-by #t-4xtnu2
+		// @tested-by #t-eefpmq
+		// @tested-by #t-1kceio
+		// @tested-by #t-tfii2w
+		// @tested-by #t-5sjfdx
+		// @tested-by #t-p2twas
+		// @tested-by #t-tzrajl
+		// @tested-by #t-dfiokk
+		// @tested-by #t-rp9htc
 		static #fCombine( sMethod, vpactInput ){
 			const vpactInputArray = Array.from( vpactInput );
 			const vpact = vpactInputArray.map( fxUnborrow );
@@ -248,6 +352,10 @@ module.exports = ( classPromise ) => {
 		static race( vpact ){ return Releasable.#fCombine.call( this, "race", vpact ); }
 		static allSettled( vpact ){ return Releasable.#fCombine.call( this, "allSettled", vpact ); }
 
+		// @implements s-l4jorl@f026eec
+		// @tested-by #t-nr1ed8
+		// @tested-by #t-s8xoz4
+		// @tested-by #t-0j7tds
 		#fpactAdopt( pIntermediate ){
 			return new this.constructor(
 				( fResolve, fReject, ...vxCapability ) => {
@@ -261,6 +369,22 @@ module.exports = ( classPromise ) => {
 			);
 		}
 
+		// @implements s-l4jorl@f026eec
+		// @implements s-ub2aq2@2dde4b1
+		// @implements s-1kik9e@26f7041
+		// @implements s-boc7om@c8d2307
+		// @implements s-wq83md@414a907
+		// @implements s-0u4i0w@f152635
+		// @implements s-0zntn8@39c0140
+		// @implements s-nt8kv5@466c2f1
+		// @implements s-zljn1w@3a33e67
+		// @tested-by #t-z43rxo
+		// @tested-by #t-nr1ed8
+		// @tested-by #t-s8xoz4
+		// @tested-by #t-5e7rhe
+		// @tested-by #t-r58ozf
+		// @tested-by #t-jrcq36
+		// @tested-by #t-w2q3w1
 		then( fxThen, fxCatch, ...vxExtra ){
 			let pactDerived;
 			const ffxWrap = ( fx ) => {
@@ -287,6 +411,12 @@ module.exports = ( classPromise ) => {
 			return pactDerived;
 		}
 
+		// @implements s-l4jorl@f026eec
+		// @implements s-boc7om@c8d2307
+		// @implements s-wq83md@414a907
+		// @implements s-nt8kv5@466c2f1
+		// @tested-by #t-tk85o8
+		// @tested-by #t-0ui30y
 		finally( fxFinally, ...vxExtra ){
 			if( typeof fxFinally !== "function" ){
 				return super.finally( fxFinally, ...vxExtra );
@@ -315,6 +445,9 @@ module.exports = ( classPromise ) => {
 			return pactDerived;
 		}
 
+		// @implements s-v72cic@db1c914
+		// @implements s-cshc3i@f357971
+		// @tested-by #t-bxk7tn
 		static detachable( p ){
 			return new Releasable(( fResolve, fReject ) => {
 				p.then( fResolve, fReject );
@@ -322,8 +455,15 @@ module.exports = ( classPromise ) => {
 		}
 	};
 
+	// @implements s-mwx0rt@c71b3f7
+	// @implements s-rmmkkb@34764f0
+	// @tested-by #t-ba9eo5
+	// @tested-by #t-xwq615
 	Releasable.PactResolve = PactResolve;
 	Releasable.PactReject = PactReject;
 
+	// @implements s-kpfv9n@6edcb83
+	// @implements s-wwh5bl@2a13a52
+	// @tested-by #t-re6t46
 	return Releasable;
 };

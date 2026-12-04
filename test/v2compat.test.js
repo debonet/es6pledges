@@ -64,7 +64,8 @@ function fpPledgeDelayWithDelayedCancel( dtm, sCancel ){
 }
 
 // --------------------------------------------
-test( "simple resolve", async () => {
+// @proves s-7hqmb0@3e63bf7
+/* {#t-3gefrc} */ test( "simple resolve", async () => {
 	const p1 = fpPledgeDelay( 10000 );
 	p1.resolve("faster");
 	const s = await	p1;
@@ -72,7 +73,8 @@ test( "simple resolve", async () => {
 });
 
 // --------------------------------------------
-test( "simple reject", async () => {
+// @proves s-7hqmb0@3e63bf7
+/* {#t-yl7qa9} */ test( "simple reject", async () => {
 	const p1 = fpPledgeDelay( 10000 );
 	p1.reject( "faster" );
 	let s;
@@ -86,7 +88,8 @@ test( "simple reject", async () => {
 });
 
 // --------------------------------------------
-test( "simple then release", async () => {
+// @proves s-nt8kv5@466c2f1
+/* {#t-l7jf2i} */ test( "simple then release", async () => {
 	const p1 = fpPledgeDelay( 10000 );
 
 	p1.resolve("faster");
@@ -97,7 +100,8 @@ test( "simple then release", async () => {
 });
 
 // --------------------------------------------
-test( "simple catch reject", async () => {
+// @proves s-nt8kv5@466c2f1
+/* {#t-aq2ola} */ test( "simple catch reject", async () => {
 	const p0 = fpPledgeDelay( 10000 );
 	const p1 = p0
 		.catch( x => "first catch runs "+ x );
@@ -111,7 +115,8 @@ test( "simple catch reject", async () => {
 });
 
 // --------------------------------------------
-test( "then chains all release", async () => {
+// @proves s-l4jorl@f026eec
+/* {#t-2rdwbt} */ test( "then chains all release", async () => {
 	const p0 = fpPledgeDelay( 10000 );
 	const p1 = p0
 		.then( x => "first then, " + x );
@@ -125,7 +130,8 @@ test( "then chains all release", async () => {
 
 
 // --------------------------------------------
-test( "simple then/catch reject", async () => {
+// @proves s-l4jorl@f026eec
+/* {#t-46j8a3} */ test( "simple then/catch reject", async () => {
 	const p0 = fpPledgeDelay( 10000 );
 	const p1 = p0
 		.then( x => "resolved1"+ x )
@@ -140,7 +146,8 @@ test( "simple then/catch reject", async () => {
 });
 
 // --------------------------------------------
-test( "all resolve", async () => {
+// @proves s-4mok44@1bfbf3b
+/* {#t-z52u60} */ test( "all resolve", async () => {
 	const p1 = fpPledgeDelay( 10000 );
 	const p2 = fpPledgeDelay( 10000 );
 	const pBatch = Pledge.all([ p1, p2 ])
@@ -155,7 +162,8 @@ test( "all resolve", async () => {
 });
 
 // --------------------------------------------
-test( "all reject", async () => {
+// @proves s-4mok44@1bfbf3b
+/* {#t-rvb7jr} */ test( "all reject", async () => {
 	const p1 = fpPledgeDelay( 10000 );
 	const p2 = fpPledgeDelay( 10000 );
 	const pBatch = Pledge.all([ p1, p2 ])
@@ -169,7 +177,8 @@ test( "all reject", async () => {
 });
 
 // --------------------------------------------
-test( "any resolve", async () => {
+// @proves s-4mok44@1bfbf3b
+/* {#t-4tewfo} */ test( "any resolve", async () => {
 	const p1 = fpPledgeDelay( 10000 );
 	const p2 = fpPledgeDelay( 10000 );
 	const pBatch = Pledge.any([ p1, p2 ])
@@ -185,7 +194,8 @@ test( "any resolve", async () => {
 });
 
 // --------------------------------------------
-test( "any but all rejected", async () => {
+// @proves s-4mok44@1bfbf3b
+/* {#t-j4ai5s} */ test( "any but all rejected", async () => {
 	const p1 = fpPledgeDelay( 10000 );
 	const p2 = fpPledgeDelay( 10000 );
 	const pBatch = Pledge.any([ p1, p2 ])
@@ -200,7 +210,8 @@ test( "any but all rejected", async () => {
 });
 
 // --------------------------------------------
-test( "race resolve", async () => {
+// @proves s-4mok44@1bfbf3b
+/* {#t-wa80c7} */ test( "race resolve", async () => {
 	const p1 = fpPledgeDelay( 10000 );
 	const p2 = fpPledgeDelay( 10000 );
 	const pBatch = Pledge.race([ p1, p2 ])
@@ -214,7 +225,8 @@ test( "race resolve", async () => {
 });
 
 // --------------------------------------------
-test( "race reject", async () => {
+// @proves s-4mok44@1bfbf3b
+/* {#t-7q0xrv} */ test( "race reject", async () => {
 	const p1 = fpPledgeDelay( 10000 );
 	const p2 = fpPledgeDelay( 10000 );
 	const pBatch = Pledge.race([ p1, p2 ])
@@ -228,7 +240,9 @@ test( "race reject", async () => {
 });
 
 // --------------------------------------------
-test( "allSettled resolve/reject", async () => {
+// @proves s-4mok44@1bfbf3b
+// @proves s-ovfi4i@2e20a03
+/* {#t-1zmc9v} */ test( "allSettled resolve/reject", async () => {
 	const p1 = fpPledgeDelay( 10000 );
 	const p2 = fpPledgeDelay( 10000 );
 	const pBatch = Pledge.allSettled([ p1, p2 ])
@@ -251,7 +265,8 @@ test( "allSettled resolve/reject", async () => {
 
 
 // --------------------------------------------
-test( "delayed cancel resolve", async () => {
+// @proves s-idx8x6@032ad4f
+/* {#t-25s53a} */ test( "delayed cancel resolve", async () => {
 	const p1 = fpPledgeDelayWithDelayedCancel( 10000, "delayed" );
 	p1.resolve("faster");
 	const s = await	p1;

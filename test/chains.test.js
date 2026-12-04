@@ -1,11 +1,15 @@
 "use strict";
-
 const Pledge = require( "../src/es6pledges.js" );
 const fclassReleasable = require( "../src/fclassReleasable.js" );
 
 const fpTick = () => new Promise(( fOk ) => setTimeout( fOk, 0 ));
 
-test( "ancestor untouched, sibling consumer", async () => {
+// @proves s-1kik9e@26f7041
+// @proves s-ketkpl@1b53d87
+// @proves s-l4jorl@f026eec
+// @proves s-nt8kv5@466c2f1
+// @proves s-zljn1w@3a33e67
+/* {#t-nr1ed8} */ test( "ancestor untouched, sibling consumer", async () => {
 	const vsLog = [];
 	let fResolveWork;
 	const p1 = new Pledge(( fResolve ) => {
@@ -24,7 +28,12 @@ test( "ancestor untouched, sibling consumer", async () => {
 	expect( vsLog ).toEqual([ "done1:v" ]);
 });
 
-test( "released derived pact skips its then handler", async () => {
+// @proves s-wq83md@414a907
+// @proves s-boc7om@c8d2307
+// @proves s-l4jorl@f026eec
+// @proves s-nt8kv5@466c2f1
+// @proves s-zljn1w@3a33e67
+/* {#t-s8xoz4} */ test( "released derived pact skips its then handler", async () => {
 	let bRan = false;
 	let fResolveWork;
 	const p1 = new Pledge(( fResolve ) => { fResolveWork = fResolve; });
@@ -37,7 +46,10 @@ test( "released derived pact skips its then handler", async () => {
 	await expect( p2 ).resolves.toBe( "x" );
 });
 
-test( "released derived pact skips its catch handler", async () => {
+// @proves s-wq83md@414a907
+// @proves s-nt8kv5@466c2f1
+// @proves s-l4jorl@f026eec
+/* {#t-0j7tds} */ test( "released derived pact skips its catch handler", async () => {
 	let bRan = false;
 	let fRejectWork;
 	const errWork = new Error( "boom" );
@@ -53,7 +65,9 @@ test( "released derived pact skips its catch handler", async () => {
 	await expect( p2 ).resolves.toBe( "x" );
 });
 
-test( "owned child: release delegates to the child pipeline", async () => {
+// @proves s-sqtjr1@0694b52
+// @proves s-574h4a@faa380f
+/* {#t-m2wxkj} */ test( "owned child: release delegates to the child pipeline", async () => {
 	const vsLog = [];
 	let pactChild;
 	const p1 = new Pledge(( fResolve ) => { fResolve( "v" ); });
@@ -72,7 +86,8 @@ test( "owned child: release delegates to the child pipeline", async () => {
 	await expect( p2 ).resolves.toBe( "stop" );
 });
 
-test( "owned child refusal propagates to the caller only", async () => {
+// @proves s-w102oc@ad987ff
+/* {#t-a9cbwi} */ test( "owned child refusal propagates to the caller only", async () => {
 	let pactChild;
 	let fResolveChild;
 	const p1 = new Pledge(( fResolve ) => { fResolve( "v" ); });
@@ -91,7 +106,9 @@ test( "owned child refusal propagates to the caller only", async () => {
 	await expect( p2 ).resolves.toBe( "done" );
 });
 
-test( "cross-factory owned child: delegated, refusal propagates", async () => {
+// @proves s-i09s0p@5282ed3
+// @proves s-madwyp@6b579a9
+/* {#t-7z9d0e} */ test( "cross-factory owned child: delegated, refusal propagates", async () => {
 	const Pact = fclassReleasable( Promise );
 	const vsLog = [];
 	let pactChild;
@@ -116,7 +133,9 @@ test( "cross-factory owned child: delegated, refusal propagates", async () => {
 	await expect( p2 ).resolves.toBe( "done" );
 });
 
-test( "cross-factory owned child consent settles by adoption", async () => {
+// @proves s-i09s0p@5282ed3
+// @proves s-574h4a@faa380f
+/* {#t-bfa0v7} */ test( "cross-factory owned child consent settles by adoption", async () => {
 	const Pact = fclassReleasable( Promise );
 	const vsLog = [];
 	let pactChild;
@@ -136,7 +155,9 @@ test( "cross-factory owned child consent settles by adoption", async () => {
 	await expect( p2 ).resolves.toBe( "stop" );
 });
 
-test( "plain thenable with release: fulfillment consents", async () => {
+// @proves s-i09s0p@5282ed3
+// @proves s-madwyp@6b579a9
+/* {#t-468wvg} */ test( "plain thenable with release: fulfillment consents", async () => {
 	const vsLog = [];
 	let fOkChild;
 	const xChild = {
@@ -156,7 +177,8 @@ test( "plain thenable with release: fulfillment consents", async () => {
 	await expect( p2 ).resolves.toBe( "stopped" );
 });
 
-test( "plain thenable with release: rejection refuses", async () => {
+// @proves s-madwyp@6b579a9
+/* {#t-akfe6d} */ test( "plain thenable with release: rejection refuses", async () => {
 	const errBusy = new Error( "busy" );
 	let fOkChild;
 	const xChild = {
@@ -172,7 +194,9 @@ test( "plain thenable with release: rejection refuses", async () => {
 	await expect( p2 ).resolves.toBe( "late" );
 });
 
-test( "plain promise child is orphaned", async () => {
+// @proves s-0u4i0w@f152635
+// @proves s-nt8kv5@466c2f1
+/* {#t-jrcq36} */ test( "plain promise child is orphaned", async () => {
 	let fOkPlain;
 	const p1 = new Pledge(( fResolve ) => { fResolve( "v" ); });
 	const p2 = p1.then(() => new Promise(( fOk ) => { fOkPlain = fOk; }));
@@ -185,7 +209,9 @@ test( "plain promise child is orphaned", async () => {
 	await expect( p2 ).resolves.toBe( "x" );
 });
 
-test( "source release, reject flavor flows downstream", async () => {
+// @proves s-0zntn8@39c0140
+// @proves s-nt8kv5@466c2f1
+/* {#t-5e7rhe} */ test( "source release, reject flavor flows downstream", async () => {
 	const vsLog = [];
 	const pactSource = new Pledge(() => {});
 	const pactDone = pactSource
@@ -203,7 +229,9 @@ test( "source release, reject flavor flows downstream", async () => {
 	expect( vsLog ).toEqual([ "catch:navigated away" ]);
 });
 
-test( "source release, resolve flavor flows downstream", async () => {
+// @proves s-0zntn8@39c0140
+// @proves s-nt8kv5@466c2f1
+/* {#t-r58ozf} */ test( "source release, resolve flavor flows downstream", async () => {
 	const vsLog = [];
 	const pactSource = new Pledge(() => {});
 	const pactDone = pactSource.then(( x ) => {
@@ -215,7 +243,10 @@ test( "source release, resolve flavor flows downstream", async () => {
 	expect( vsLog ).toEqual([ "then:early" ]);
 });
 
-test( "catch-derived pact captures an owned child", async () => {
+// @proves s-nt8kv5@466c2f1
+// @proves s-sqtjr1@0694b52
+// @proves s-l4jorl@f026eec
+/* {#t-etbrry} */ test( "catch-derived pact captures an owned child", async () => {
 	const vsLog = [];
 	let pactChild;
 	const p1 = new Pledge(( fResolve, fReject ) => {
@@ -234,7 +265,10 @@ test( "catch-derived pact captures an owned child", async () => {
 	await expect( p2 ).resolves.toBe( "stop" );
 });
 
-test( "released finally-derived pact skips its handler", async () => {
+// @proves s-nt8kv5@466c2f1
+// @proves s-l4jorl@f026eec
+// @proves s-wq83md@414a907
+/* {#t-tk85o8} */ test( "released finally-derived pact skips its handler", async () => {
 	let bRan = false;
 	let fResolveWork;
 	const p1 = new Pledge(( fResolve ) => { fResolveWork = fResolve; });
@@ -247,7 +281,11 @@ test( "released finally-derived pact skips its handler", async () => {
 	await expect( p2 ).resolves.toBe( "x" );
 });
 
-test( "finally-derived pact captures an owned child", async () => {
+// @proves s-nt8kv5@466c2f1
+// @proves s-sqtjr1@0694b52
+// @proves s-l4jorl@f026eec
+// @proves s-boc7om@c8d2307
+/* {#t-0ui30y} */ test( "finally-derived pact captures an owned child", async () => {
 	const vsLog = [];
 	let pactChild;
 	const p1 = new Pledge(( fResolve ) => { fResolve( "v" ); });
@@ -264,9 +302,22 @@ test( "finally-derived pact captures an owned child", async () => {
 	expect( a ).toEqual({ sStatus: "resolved", x: "v" });
 	await expect( p2 ).resolves.toBe( "v" );
 	await expect( pactChild ).resolves.toBe( "stop" );
+
+	const errOriginal = new Error( "original rejection" );
+	const pRejected = new Pledge(( _fResolve, fReject ) => {
+		fReject( errOriginal );
+	});
+	await expect( pRejected.finally(() => undefined ))
+		.rejects.toBe( errOriginal );
+
+	const pFulfilled = new Pledge(( fResolve ) => {
+		fResolve( "kept" );
+	});
+	await expect( pFulfilled.finally( null )).resolves.toBe( "kept" );
 });
 
-test( "root policy runs only when the root is released", async () => {
+// @proves s-boc7om@c8d2307
+/* {#t-mdjkbi} */ test( "root policy runs only when the root is released", async () => {
 	const vsLog = [];
 	const p1 = new Pledge(() => {
 		return ( xReason ) => { vsLog.push( "root:" + xReason ); };
@@ -276,4 +327,24 @@ test( "root policy runs only when the root is released", async () => {
 	expect( vsLog ).toEqual([]);
 	await p1.release( "y" );
 	expect( vsLog ).toEqual([ "root:y" ]);
+});
+
+// @proves s-ub2aq2@2dde4b1
+/* {#t-z43rxo} */ test( "then forwards extra arguments to its Promise class", async () => {
+	const vvxExtra = [];
+	class PromiseWithArguments extends Promise {
+		then( fxResolve, fxReject, ...vxExtra ){
+			vvxExtra.push( vxExtra );
+			return super.then( fxResolve, fxReject );
+		}
+	}
+	const Releasable = fclassReleasable( PromiseWithArguments );
+	let fResolveParent;
+	const pact = new Releasable(( fResolve ) => {
+		fResolveParent = fResolve;
+	});
+	const pactDerived = pact.then(( x ) => x, undefined, "extra" );
+	fResolveParent( "value" );
+	await expect( pactDerived ).resolves.toBe( "value" );
+	expect( vvxExtra ).toContainEqual([ "extra" ]);
 });

@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "npm exec -- idd codex-stop",
+            "statusMessage": "Checking IDD work",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}
