@@ -11,9 +11,6 @@
   "intent_directories": [
     "intent"
   ],
-  "guidance_directories": [
-    "guidance"
-  ],
   "languages": [
     "javascript",
     "bash"

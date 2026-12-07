@@ -11,8 +11,7 @@ This project uses IDD. Before other work, read the installed package's instructi
 `src/es6pledges.js` exports the native-Promise-based Pledge class, and
 `src/clsPactWrappers.js` defines the resolve/reject wrappers. Public package
 exports are declared in `package.json`. Jest suites live in `test/` and
-specifications live in `specs/`; `intent/` and `guidance/` hold Concord
-inputs.
+specifications live in `specs/`; `intent/` holds the project's Concord intent.
 
 ## Development Commands
 
