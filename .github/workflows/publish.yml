@@ -32,9 +32,9 @@ jobs:
       - run: npm ci
       - name: Verify release tag matches package version
         env:
-          GITHUB_REF_TYPE: ${{ inputs.release_tag != '' && 'tag' || github.ref_type }}
-          GITHUB_REF_NAME: ${{ inputs.release_tag || github.ref_name }}
-        run: node scripts/verify-release-tag.js
+          RELEASE_REF_TYPE: ${{ inputs.release_tag != '' && 'tag' || github.ref_type }}
+          RELEASE_REF_NAME: ${{ inputs.release_tag || github.ref_name }}
+        run: env GITHUB_REF_TYPE="$RELEASE_REF_TYPE" GITHUB_REF_NAME="$RELEASE_REF_NAME" node scripts/verify-release-tag.js
       - run: npm run validate
       - run: npm test
       - run: npm run spec-coverage
