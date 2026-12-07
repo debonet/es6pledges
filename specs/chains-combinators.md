@@ -21,7 +21,16 @@ Statement ids: complete
 * {#s-0u4i0w <arch} A stage handler that returns a plain Promise MUST NOT create releasable child ownership; releasing the derived pledge MUST leave that Promise running and discard its later result from the derived settlement.
 * {#s-0zntn8 <arch} Releasing a source pledge MUST flow downstream as ordinary Promise settlement: a resolved source runs downstream fulfillment handlers, and a rejected source skips them and reaches downstream rejection handlers.
 * {#s-nt8kv5 <arch} `then`, `catch`, and `finally` derived pledges MUST follow the same scoped-release and owned-child rules.
+* {#m-jbygun} USER: "means do pact, if it times out, do alternate1, if it timesout do alternate ;" Context: for `pact.timeout( dtm, fAlternate1 ).timeout( dtm, fAlternate2 )`, run the original Pact, then each alternate only if the preceding action times out.
+* {#m-4i95n0} USER: "Not an ordered queue, just a set of listeners who get notified when the alternate is started" Context: chained timeout calls register independent listeners for the alternate started by the preceding timeout.
+* {#s-6j43fn <m-jbygun@c66a26f,m-4i95n0@ceed1af} A timeout wrapper waiting on a timeout-derived pledge MUST subscribe to that pledge's alternate-start events rather than start its deadline immediately.
+* {#s-dt7q2k <m-4i95n0@ceed1af} Every timeout listener MUST start an independent deadline when the watched alternate starts, and one listener's registration MUST NOT consume or remove another listener.
+* {#m-w31ca6} USER: "I think what happens is the release just releases the timeout, and nothing happens to pac0, pact1 and pact2b" Context: in the branch example where `pact2a` and `pact2b` both watch `pact1`, explicitly releasing `pact2a` should affect only its timeout.
+* {#s-auq0eh <m-w31ca6@ed437e1} Releasing a timeout wrapper before its watched alternate starts MUST stop only that wrapper's timer and listener and MUST NOT release or settle its watched pledge or sibling timeout wrappers.
+* {#s-gx7sgs <arch} Releasing a timeout wrapper MUST follow the existing derived-pledge release rules if its alternate has already returned an in-flight releasable child.
+* {#s-qpspxy <arch} `then` and `catch` applied to a timeout-derived pledge MUST preserve ordinary derived-pledge settlement and release behavior.
 * {#s-4mok44 <arch} `all`, `any`, `race`, and `allSettled` MUST collect members with their ordinary Promise result semantics.
+* {#s-th1w4w <arch} A report-capable aggregate from the releasable-class factory MUST forward reports from progress-capable members as `{ task: n, report: x }` and MUST stop reporting after the aggregate settles.
 * {#s-gaumrj <arch} Releasing an aggregate MUST request release from each pending releasable member it owns by default.
 * {#s-wp3g6u <arch} `Pledge.borrowed( pledge )` MUST be unwrapped before collection and MUST include the pledge in aggregate results without transferring release ownership to the aggregate.
 * {#s-o9htps <arch} Aggregate release MUST leave native Promise members running.

@@ -1,6 +1,6 @@
 {
   "name": "@debonet/es6pledges",
-  "version": "4.0.1",
+  "version": "4.1.0",
   "description": "Cancellable Promises for Javascript ES6",
   "main": "./src/es6pledges.js",
   "exports": {

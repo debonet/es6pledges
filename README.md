@@ -299,6 +299,30 @@ existing Pledge, while the inherited static `Pledge.resolve()`
 constructs an already-resolved Pledge. Likewise `pledge.reject()`
 versus `Pledge.reject()`.
 
+## Timeouts
+
+`pledge.timeout( dtm, fAlternate )` returns a new Pledge that adopts the
+original outcome if it settles before the deadline. At the boundary, the
+original Pledge wins. When the deadline wins, it starts `fAlternate` and
+leaves the original work running.
+
+Use `pledge.deadline( dtm, fAlternate )` for the same fallback behavior
+plus a request to release the active parent with a `TimeoutError`. This
+request follows the parent's release-consent policy: if accepted, the
+parent rejects with `TimeoutError` and its downstream `.catch()` handlers
+run; if refused, the parent remains pending while the deadline-derived
+Pledge still follows the alternate's outcome.
+
+```javascript
+const pledgeWithFallback = pledge.timeout( 5000, () => loadFromBackup() );
+```
+
+If `pledge` is itself timeout-derived, the next deadline starts when its
+alternate starts. Releasing a timeout wrapper before that point stops only
+its own timer and listener; it does not release the watched Pledge or
+sibling timeout wrappers. Pledge timeouts and deadlines do not emit
+progress reports.
+
 ## releaseOn( signal )
 
 The only place AbortSignal appears in the API:
@@ -311,8 +335,9 @@ When the signal aborts, `this.release( signal.reason )` runs. A
 TimeoutError from `AbortSignal.timeout()` then rejects via type
 dispatch with zero timeout-specific code. Returns `this` for chaining.
 
-This is a refusable REQUEST, like any release. A consumer needing an
-unconditional deadline races at the consumer layer instead.
+This is a refusable request, like `deadline()`'s parent-release request.
+Use `timeout()` when a consumer should switch to alternate work without
+requesting release of the original Pledge.
 
 Outbound cancellation needs no API: the producer creates an
 AbortController inside the executor and returns

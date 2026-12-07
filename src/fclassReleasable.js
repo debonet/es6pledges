@@ -2,6 +2,12 @@
 
 const { PactResolve, PactReject } = require( "./clsPactWrappers.js" );
 
+const wmTimeout = new WeakMap();
+const symTimeout = Symbol.for( "@debonet/es6pledges/timeout" );
+const fnNow = () => (
+	globalThis.performance?.now?.() ?? Date.now()
+);
+
 module.exports = ( classPromise ) => {
 	const fpxThenEngine = ( p, fOk, fErr ) =>
 		Promise.prototype.then.call( p, fOk, fErr );
@@ -52,6 +58,8 @@ module.exports = ( classPromise ) => {
 		// @implements s-vupy6j@127a6cb
 		// @implements s-rnwwny@d7e9cf9
 		// @implements s-59wkpw@34b7f8d
+		// @implements s-vb4fdr@40c4f3f
+		// @implements s-2sr8v5@af21c16
 		// @tested-by #t-owpp5c
 		// @tested-by #t-9ly406
 		// @tested-by #t-i650qj
@@ -59,6 +67,8 @@ module.exports = ( classPromise ) => {
 		// @tested-by #t-re6t46
 		// @tested-by #t-99fnuh
 		// @tested-by #t-7wua21
+		// @tested-by #t-4sxpzg
+		// @tested-by #t-mb5uyy
 		constructor( fxExecutor ){
 			let fResolveEngine;
 			let fRejectEngine;
@@ -248,6 +258,271 @@ module.exports = ( classPromise ) => {
 			return this.resolve( x );
 		}
 
+		// @implements s-uhtkex@fdb17eb
+		// @implements s-cuoht3@fac40d9
+		// @tested-by #t-oglzvh
+		// @tested-by #t-w0dw8d
+		timeout( dtm, fAlt ){
+			return this[ symTimeout ]( dtm, fAlt, 0, ( x ) => x, false );
+		}
+
+		// @implements s-ai7uc2@7e94fc2
+		// @tested-by #t-ded001
+		deadline( dtm, fAlt ){
+			return this[ symTimeout ]( dtm, fAlt, 0, ( x ) => x, true );
+		}
+
+		// @implements s-3o6ws3@f67f545
+		// @implements s-h2fxv0@ed4e087
+		// @implements s-e16bpc@3fc93d2
+		// @implements s-mfpdgz@a8b9bd0
+		// @implements s-kcugyp@c2867bb
+		// @implements s-a1ubn2@c4a35dc
+		// @implements s-lnn30s@06ac428
+		// @implements s-ryufug@954d50e
+		// @implements s-e8qgov@c6bad85
+		// @implements s-phzwev@d3ca79b
+		// @implements s-6j43fn@a268aad
+		// @implements s-dt7q2k@ebd9ee6
+		// @implements s-auq0eh@2e83823
+		// @implements s-gx7sgs@052aff6
+		// @implements s-qpspxy@f988cae
+		// @implements s-07ytsz@8a67c18
+		// @tested-by #t-oglzvh
+		// @tested-by #t-jchnwi
+		// @tested-by #t-ded001
+		// @tested-by #t-ded002
+		// @tested-by #t-gfy0ed
+		// @tested-by #t-xhjdz7
+		// @tested-by #t-x4o0x9
+		// @tested-by #t-zu5syw
+		// @tested-by #t-wak951
+		// @tested-by #t-9sy2y5
+		// @tested-by #t-bypm24
+		// @tested-by #t-clbf85
+		// @tested-by #t-51by23
+		// @tested-by #t-efkl7c
+		// @tested-by #t-x05t98
+		// @tested-by #t-l8pioa
+		// @tested-by #t-0i039o
+		// @tested-by #t-8njt32
+		[ symTimeout ]( dtm, fAlt, dtmProgress = 0, fFormatProgress = ( x ) => x, bDeadline = false ){
+			const pactSource = this;
+			const aSourceTimeout = wmTimeout.get( pactSource );
+			let fResolveTimeout;
+			let fRejectTimeout;
+			let fReportTimeout;
+			let xActive = pactSource;
+			let xAlternate;
+			let nTimer;
+			let nProgress;
+			let nStarted;
+			let bSettled = false;
+			let bTimedOut = false;
+			let bReleased = false;
+			let fUnsubscribe = () => {};
+			const aTimeoutState = {
+				bSettled : false,
+				bHasAlternate : false,
+				xAlternate : undefined,
+				vfListener : new Set()
+			};
+			const fClearTimers = () => {
+				clearTimeout( nTimer );
+				clearInterval( nProgress );
+				nTimer = undefined;
+				nProgress = undefined;
+			};
+			const fElapsed = () => Math.max( 0, fnNow() - nStarted );
+			const fEmitProgress = () => {
+				if( dtmProgress <= 0
+					|| typeof fReportTimeout !== "function"
+				){
+					return true;
+				}
+				try{
+					fReportTimeout( fFormatProgress( fElapsed() ));
+					return true;
+				}
+				catch( xError ){
+					bSettled = true;
+					fClearTimers();
+					fUnsubscribe();
+					fRejectTimeout( xError );
+					return false;
+				}
+			};
+			const fNotifyAlternate = ( xNext ) => {
+				aTimeoutState.bHasAlternate = true;
+				aTimeoutState.xAlternate = xNext;
+				for( const fListener of [ ...aTimeoutState.vfListener ] ){
+					fListener( xNext );
+				}
+			};
+			const fStartTimer = ( xStage ) => {
+				const fScheduleTimeout = () => {
+					if( bSettled || bTimedOut || bReleased ){
+						return;
+					}
+					nTimer = setTimeout( fFireTimeout, 0 );
+				};
+				xActive = xStage;
+				nStarted = fnNow();
+				nTimer = setTimeout( fScheduleTimeout, dtm );
+				if( dtmProgress > 0
+					&& typeof fReportTimeout === "function"
+				){
+					nProgress = setInterval(() => {
+						if( fElapsed() < dtm ){
+							fEmitProgress();
+						}
+					}, dtmProgress );
+				}
+			};
+			const fStartAlternate = () => {
+				let xNext;
+				try{
+					xNext = fAlt();
+				}
+				catch( xError ){
+					bSettled = true;
+					fRejectTimeout( xError );
+					return;
+				}
+				xAlternate = xNext;
+				fNotifyAlternate( xNext );
+				if( typeof xNext?.progress === "function"
+					&& typeof fReportTimeout === "function"
+				){
+					xNext.progress( fReportTimeout );
+				}
+				Promise.resolve( xNext ).then(
+					( x ) => {
+						if( !bSettled ){
+							bSettled = true;
+							fResolveTimeout( x );
+						}
+					},
+					( xError ) => {
+						if( !bSettled ){
+							bSettled = true;
+							fRejectTimeout( xError );
+						}
+					}
+				);
+			};
+			const fFireTimeout = async () => {
+				if( bSettled || bTimedOut || bReleased ){
+					return;
+				}
+				bTimedOut = true;
+				fClearTimers();
+				fUnsubscribe();
+				if( bDeadline && typeof xActive?.release === "function" ){
+					const xReason = typeof DOMException === "function"
+						? new DOMException( "The operation timed out", "TimeoutError" )
+						: Object.assign( new Error( "The operation timed out" ), {
+							name : "TimeoutError"
+						});
+					try{
+						Promise.resolve( xActive.release( xReason )).catch(
+							() => undefined
+						);
+					}
+					catch( xError ){
+						void xError;
+					}
+				}
+				if( !fEmitProgress() ){
+					return;
+				}
+				if( typeof fReportTimeout === "function" ){
+					await new Promise(( fResolve ) => queueMicrotask( fResolve ));
+				}
+				if( bReleased || bSettled ){
+					return;
+				}
+				fStartAlternate();
+			};
+			const pactTimeout = new this.constructor(
+				( fResolve, fReject, ...vxCapability ) => {
+					fResolveTimeout = fResolve;
+					fRejectTimeout = fReject;
+					fReportTimeout = vxCapability[ 0 ];
+					if( typeof pactSource.progress === "function"
+						&& typeof fReportTimeout === "function"
+					){
+						pactSource.progress( fReportTimeout );
+					}
+					Promise.prototype.then.call(
+						pactSource,
+						( x ) => {
+							if( !bTimedOut && !bReleased && !bSettled ){
+								bSettled = true;
+								fClearTimers();
+								fUnsubscribe();
+								fResolve( x );
+							}
+						},
+						( xError ) => {
+							if( !bTimedOut && !bReleased && !bSettled ){
+								bSettled = true;
+								fClearTimers();
+								fUnsubscribe();
+								fReject( xError );
+							}
+						}
+					);
+					if( aSourceTimeout ){
+						const fOnAlternate = ( xStage ) => {
+							fStartTimer( xStage );
+						};
+						aSourceTimeout.vfListener.add( fOnAlternate );
+						fUnsubscribe = () => {
+							aSourceTimeout.vfListener.delete( fOnAlternate );
+						};
+						if( aSourceTimeout.bHasAlternate
+							&& !aSourceTimeout.bSettled
+						){
+							fOnAlternate( aSourceTimeout.xAlternate );
+						}
+					}
+					else{
+						fStartTimer( pactSource );
+					}
+					return async ( xReason ) => {
+						bReleased = true;
+						fClearTimers();
+						fUnsubscribe();
+						if( typeof xAlternate?.release === "function" ){
+							try{
+								await xAlternate.release( xReason );
+							}
+							catch( xError ){
+								bReleased = false;
+								throw xError;
+							}
+						}
+					};
+				}
+			);
+			wmTimeout.set( pactTimeout, aTimeoutState );
+			Promise.prototype.then.call(
+				pactTimeout,
+				() => {
+					aTimeoutState.bSettled = true;
+					fClearTimers();
+					fUnsubscribe();
+				},
+				() => {
+					aTimeoutState.bSettled = true;
+					fClearTimers();
+					fUnsubscribe();
+				}
+			);
+			return pactTimeout;
+		}
+
 		// @implements s-9db0qy@e6c1b85
 		// @implements s-l23x4k@15a23b0
 		// @implements s-m4id0k@7dcf5fe
@@ -287,6 +562,7 @@ module.exports = ( classPromise ) => {
 		// @implements s-2sl2fv@8c111b2
 		// @implements s-jdhywv@4dda9f9
 		// @implements s-zljn1w@3a33e67
+		// @implements s-th1w4w@80e7bc1
 		// @tested-by #t-o29jxn
 		// @tested-by #t-kqru2j
 		// @tested-by #t-myraie
@@ -296,6 +572,7 @@ module.exports = ( classPromise ) => {
 		// @tested-by #t-1kceio
 		// @tested-by #t-tfii2w
 		// @tested-by #t-5sjfdx
+		// @tested-by #t-kesnxi
 		// @tested-by #t-p2twas
 		// @tested-by #t-tzrajl
 		// @tested-by #t-dfiokk
@@ -353,9 +630,11 @@ module.exports = ( classPromise ) => {
 		static allSettled( vpact ){ return Releasable.#fCombine.call( this, "allSettled", vpact ); }
 
 		// @implements s-l4jorl@f026eec
+		// @implements s-dq5q4u@43a730b
 		// @tested-by #t-nr1ed8
 		// @tested-by #t-s8xoz4
 		// @tested-by #t-0j7tds
+		// @tested-by #t-gyswev
 		#fpactAdopt( pIntermediate ){
 			return new this.constructor(
 				( fResolve, fReject, ...vxCapability ) => {
@@ -467,3 +746,10 @@ module.exports = ( classPromise ) => {
 	// @tested-by #t-re6t46
 	return Releasable;
 };
+
+// @implements s-07ytsz@8a67c18
+// @tested-by #t-efkl7c
+// @tested-by #t-x05t98
+// @tested-by #t-l8pioa
+// @tested-by #t-0i039o
+module.exports.timeoutSymbol = symTimeout;
